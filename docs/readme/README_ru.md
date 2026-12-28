@@ -6,7 +6,7 @@
 
 **Исследуйте Майами на Windows с мышью и клавиатурой.**
 
-[![Версия для ПК](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases)
+[![Версия для ПК](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.0)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,16 +40,18 @@
 
 ## 📦 Установка
 
-До появления первой сборки в разделе [Releases](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases) следуйте инструкциям в разделе «[Сборка из исходного кода](#build)».
+Скачайте [GangstarMV-PC-1.0.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.0/GangstarMV-PC-1.0.0-Windows-x64.zip) или [соберите порт из исходного кода](#build).
 
-1. Поместите папку `GangstarMV.app` целиком в корень репозитория.
-2. Соберите порт и запустите `out\Release\GangstarMV.exe`. Файл `GMV.AOT64.exe` и необходимые библиотеки DLL должны находиться рядом с ним.
-3. Оставьте папку приложения на месте. Чтобы выбрать другую копию, запустите `GangstarMV.exe --choose`.
+1. Распакуйте ZIP в папку с правами на запись.
+2. Поместите папку `GangstarMV.app` целиком рядом с `GangstarMV.exe`.
+3. Запустите `GangstarMV.exe`. При первом запуске на вашем компьютере будет создан файл `GMV.AOT64.exe`. Оставьте папку `GangstarMV.app` на месте.
 
 <details>
 <summary>Проверка файлов игры</summary>
 
-Чтобы проверить файлы без запуска игры, выполните `.\out\Release\GangstarMV.exe --inspect .\GangstarMV.app` из корня репозитория.
+Выполните `.\GangstarMV.exe --inspect .\GangstarMV.app` в папке с распакованным архивом, чтобы проверить файлы без запуска игры.
+
+Чтобы выбрать другую копию, запустите `GangstarMV.exe --choose`.
 
 **SHA-256** · `Contents/MacOS/GangstarMV`
 
@@ -63,7 +65,7 @@
 
 ## 💾 Сохранения и настройки
 
-Игра сохраняет прогресс в контрольных точках. Перед обновлением сделайте резервную копию папки `UserData\saves` в корне репозитория.
+Игра сохраняет прогресс в контрольных точках. Перед обновлением сделайте резервную копию папки `UserData\saves`.
 
 | Файл | Содержимое |
 | --- | --- |
@@ -101,6 +103,8 @@
 
 ## 🛠️ Сборка из исходного кода
 
+Поместите папку `GangstarMV.app` целиком в корень репозитория.
+
 Установите инструменты Visual Studio для C++20 (x64) с MASM, Windows SDK с DXC, CMake 3.25 или новее, Ninja и Rust (`x86_64-pc-windows-msvc`). В корне репозитория выполните в PowerShell следующие команды.
 
 ```powershell
@@ -114,6 +118,7 @@
 - Чтобы указать другой путь, используйте `.\Build.ps1 -Bundle 'D:\Games\GangstarMV.app'`. Добавьте `-Test` для запуска тестов.
 - Для поддержки FSR 3 или XeSS перед сборкой поместите соответствующий SDK в `sdk\FidelityFX-SDK-2.4.0` или `sdk\XeSS-SDK-3.0.2`. Родительскую папку можно указать с помощью `-SdkRoot`.
 - При первой сборке Cargo загружает зависимости из файла блокировки. Файлы `GMV.AOT64.exe` и `translated.obj` содержат преобразованный код игры. Храните их только локально.
+- [Создание ZIP-архива для Windows](../../packaging/README.md) · `.\Build.ps1 -Portable -Test`
 
 </details>
 

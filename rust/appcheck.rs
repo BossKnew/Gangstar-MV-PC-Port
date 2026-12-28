@@ -1,4 +1,5 @@
-//! Read-only validation for the Mac 1.0.0 profile. No platform code is executed here.
+//! Verify the Mac 1.0.0 bundle before preparing a local Windows host.
+//! Inspection never writes files. Only the portable launch path builds a host.
 use std::ffi::{c_void, OsString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Seek};
@@ -6,7 +7,13 @@ use std::os::windows::{ffi::OsStringExt, fs::OpenOptionsExt, io::IntoRawHandle};
 use std::path::{Path, PathBuf};
 use std::ptr;
 
+#[cfg(feature = "portable")]
+mod image;
+#[cfg(feature = "portable")]
+mod portable;
 mod profile;
+#[cfg(feature = "portable")]
+mod translate;
 use profile::{sha256, MAIN_SHA};
 const INTRO_SHA: &str = "971f3a7755a46c16f8953510d6a1b3f32b5a1f00a2841dfc3034b6a2c6c0eefd";
 const MAIN_NIB_SHA: &str = "c8c9359d1ce382a4b31cca17b1ad50b944533a039cca06183acbbf74ea1c625e";
@@ -173,7 +180,7 @@ fn index(dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn check(root: &Path) -> Result<(File, File), String> {
+fn check(root: &Path, _prepare: bool) -> Result<(File, File), String> {
     let contents = root.join("Contents");
     let (_, info) = read_locked(&contents.join("Info.plist"), 65536)?;
     plist(&info)?;
@@ -194,10 +201,15 @@ fn check(root: &Path) -> Result<(File, File), String> {
         return Err("intro.mov 构建不匹配".into());
     }
     index(&res.join("_packMac"))?;
+    #[cfg(feature = "portable")]
+    if _prepare {
+        portable::prepare(&code)?;
+    }
     Ok((exe, movie))
 }
 
 /// Transfers the checked, read-only executable and optional movie handles to the caller.
+/// In portable builds, a nonzero prepare flag also prepares the local host.
 /// # Safety
 /// path contains n readable UTF-16 units. err has cap writable bytes and cannot alias path.
 /// movie_out must be null or point to a writable HANDLE.
@@ -209,6 +221,7 @@ pub unsafe extern "C" fn gmv_check(
     err: *mut u8,
     cap: usize,
     movie_out: *mut *mut c_void,
+    prepare: u32,
 ) -> *mut c_void {
     if !movie_out.is_null() {
         *movie_out = ptr::null_mut();
@@ -221,8 +234,9 @@ pub unsafe extern "C" fn gmv_check(
         return ptr::null_mut();
     }
     let path = std::slice::from_raw_parts(path, n);
-    let result = std::panic::catch_unwind(|| check(&PathBuf::from(OsString::from_wide(path))))
-        .unwrap_or_else(|_| Err("原包检查异常".into()));
+    let result =
+        std::panic::catch_unwind(|| check(&PathBuf::from(OsString::from_wide(path)), prepare != 0))
+            .unwrap_or_else(|_| Err("原包检查异常".into()));
     match result {
         Ok((exe, movie)) => {
             if !movie_out.is_null() {
@@ -283,7 +297,7 @@ mod tests {
         let mut out = [255u8; 6];
         let input = [0u16; 1];
         let mut movie = std::ptr::dangling_mut();
-        let result = unsafe { gmv_check(input.as_ptr(), 1, out.as_mut_ptr(), 5, &mut movie) };
+        let result = unsafe { gmv_check(input.as_ptr(), 1, out.as_mut_ptr(), 5, &mut movie, 0) };
         assert!(movie.is_null());
         assert!(result.is_null() && out[..5].contains(&0) && out[5] == 255)
     }

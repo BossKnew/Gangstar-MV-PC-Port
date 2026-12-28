@@ -13,6 +13,7 @@ add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/W4;/permissive-;/utf-8;/EHsc;/Zc
 add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE _WIN32_WINNT=0x0A00)
 include_directories(src)
 option(BUILD_TESTING "Build the regression tests" OFF)
+option(GMV_PORTABLE "Build the first-launch Windows launcher as well" OFF)
 
 # Some localized MSVC installations print UTF-8 even when CMake detects a
 # legacy console code page. A wrong Ninja prefix loses every header dependency.
@@ -62,10 +63,17 @@ add_custom_command(OUTPUT "${ENTRY}"
   COMMAND "${ML64}" /nologo /c "/Fo${ENTRY}" "${PROJECT_SOURCE_DIR}/src/aot/enter.asm"
   DEPENDS src/aot/enter.asm VERBATIM)
 set_source_files_properties("${TRANSLATED}" "${ENTRY}" PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
-add_library(gmv_runtime STATIC src/aot/backend.cpp "${TRANSLATED}" "${ENTRY}")
 add_library(macho STATIC src/mac/image.cpp)
-add_executable(GMV.AOT64 src/guest/main.cpp src/guest/guest.cpp src/guest/settings_overlay.cpp)
-target_link_libraries(GMV.AOT64 PRIVATE gmv_runtime macho xinput bcrypt shell32 ole32 uuid gdiplus)
+add_library(gmv_backend OBJECT src/aot/backend.cpp)
+add_library(gmv_guest OBJECT src/guest/main.cpp src/guest/guest.cpp src/guest/settings_overlay.cpp)
+
+# Keep both links identical except for the two sections supplied by the translator.
+function(gmv_host target runtime image)
+  add_library(${runtime} STATIC "${image}" "${ENTRY}" $<TARGET_OBJECTS:gmv_backend>)
+  add_executable(${target} $<TARGET_OBJECTS:gmv_guest>)
+  target_link_libraries(${target} PRIVATE ${runtime} macho xinput bcrypt shell32 ole32 uuid gdiplus)
+endfunction()
+gmv_host(GMV.AOT64 gmv_runtime "${TRANSLATED}")
 
 add_library(gmv_renderer STATIC
   src/d3d12/renderer.cpp src/d3d12/reflections.cpp src/d3d12/post_process.cpp
@@ -159,12 +167,19 @@ set(RESOURCES src/desktop/GMV.manifest src/desktop/GangstarMV.rc)
 set_source_files_properties(src/desktop/GangstarMV.rc PROPERTIES
   INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/src/desktop"
   OBJECT_DEPENDS "${PROJECT_SOURCE_DIR}/src/desktop/GangstarMV.ico")
-add_executable(GangstarMV WIN32 src/desktop/main.cpp src/media/movie.cpp
-               src/media/playback.cpp src/media/audio.cpp ${RESOURCES})
-target_link_options(GangstarMV PRIVATE /ENTRY:wmainCRTStartup)
+add_library(gmv_desktop OBJECT src/desktop/main.cpp src/media/movie.cpp
+            src/media/playback.cpp src/media/audio.cpp)
+function(gmv_launcher target checker)
+  add_executable(${target} WIN32 $<TARGET_OBJECTS:gmv_desktop> ${RESOURCES})
+  target_link_options(${target} PRIVATE /ENTRY:wmainCRTStartup)
+  target_link_libraries(${target} PRIVATE "${checker}" gmv_renderer shell32 ole32 uuid
+    bcrypt ntdll advapi32 userenv ws2_32 dbghelp synchronization mfplat mfreadwrite mfuuid shlwapi xaudio2)
+endfunction()
+gmv_launcher(GangstarMV "${APP_CHECK}")
 add_dependencies(GangstarMV gmv_rust GMV.AOT64)
-target_link_libraries(GangstarMV PRIVATE "${APP_CHECK}" gmv_renderer shell32 ole32 uuid
-  bcrypt ntdll advapi32 userenv ws2_32 dbghelp synchronization mfplat mfreadwrite mfuuid shlwapi xaudio2)
+if(GMV_PORTABLE)
+  include(packaging/Portable.cmake)
+endif()
 
 if(BUILD_TESTING)
   enable_testing()

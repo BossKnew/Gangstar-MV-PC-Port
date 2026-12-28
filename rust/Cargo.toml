@@ -5,6 +5,9 @@ edition = "2021"
 license = "MIT"
 publish = false
 
+[features]
+portable = []
+
 [lib]
 name = "gmv_appcheck"
 path = "appcheck.rs"

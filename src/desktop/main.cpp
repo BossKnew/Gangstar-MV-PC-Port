@@ -14,7 +14,8 @@
 #include <vector>
 
 static_assert(sizeof(void*) == 8);
-extern "C" HANDLE gmv_check(const wchar_t* path, size_t count, char* error, size_t capacity, HANDLE* movie);
+extern "C" HANDLE gmv_check(const wchar_t* path, size_t count, char* error, size_t capacity,
+                            HANDLE* movie, unsigned prepare);
 namespace fs = std::filesystem;
 using Microsoft::WRL::ComPtr;
 
@@ -58,12 +59,12 @@ struct BundleError : std::runtime_error {
 struct CheckedBundle {
     win::Handle exe, movie;
 };
-CheckedBundle checkBundle(const fs::path& dir) {
+CheckedBundle checkBundle(const fs::path& dir, bool prepare = true) {
     char error[2048]{};
     const auto root = fs::absolute(dir);
     CheckedBundle bundle;
-    bundle.exe.value =
-        gmv_check(root.c_str(), root.native().size(), error, sizeof error, &bundle.movie.value);
+    bundle.exe.value = gmv_check(root.c_str(), root.native().size(), error, sizeof error,
+                                 &bundle.movie.value, prepare);
     if (!bundle.exe.get())
         throw BundleError(*error ? error : "Invalid package path");
     return bundle;
@@ -339,7 +340,7 @@ int wmain(int argc, wchar_t** argv) {
         if (!GetStdHandle(STD_OUTPUT_HANDLE))
             AttachConsole(ATTACH_PARENT_PROCESS);
         if (argc == 3 && mode == L"--inspect") {
-            checkBundle(argv[2]);
+            checkBundle(argv[2], false);
             print(L"Verified Mac 1.0.0 (i386), menu, intro and 2,660 resource entries.");
         } else if (argc == 3 && mode == L"--verify-menu") {
             play(checkBundle(argv[2]), false);

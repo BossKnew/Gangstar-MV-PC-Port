@@ -6,7 +6,7 @@
 
 **在 Windows 上用键盘和鼠标重返迈阿密。**
 
-[![PC 版本](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases)
+[![PC 版本](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.0)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,16 +40,18 @@
 
 ## 📦 安装
 
-首个版本尚未发布。目前请按「[从源码构建](#build)」中的步骤编译，后续版本可在 [Releases](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases) 查看。
+下载 [GangstarMV-PC-1.0.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.0/GangstarMV-PC-1.0.0-Windows-x64.zip)，或[从源码构建](#build)。
 
-1. 将完整的 `GangstarMV.app` 文件夹放在仓库根目录。
-2. 构建后运行 `out\Release\GangstarMV.exe`。请将 `GMV.AOT64.exe` 和构建生成的运行库 DLL 保留在同一目录。
-3. 每次启动都需要原包。要重新选择路径，请运行 `GangstarMV.exe --choose`。
+1. 将 ZIP 解压到有写入权限的文件夹。
+2. 将完整的 `GangstarMV.app` 文件夹放在 `GangstarMV.exe` 旁边。
+3. 运行 `GangstarMV.exe`。首次启动时会在本机生成 `GMV.AOT64.exe`。之后每次启动仍需保留原包。
 
 <details>
 <summary>校验游戏文件</summary>
 
-在仓库根目录运行 `.\out\Release\GangstarMV.exe --inspect .\GangstarMV.app`，即可在不启动游戏的情况下检查原包。
+在解压目录运行 `.\GangstarMV.exe --inspect .\GangstarMV.app`，无需启动游戏即可校验原包。
+
+要重新选择原包路径，请运行 `GangstarMV.exe --choose`。
 
 **SHA-256** · `Contents/MacOS/GangstarMV`
 
@@ -63,7 +65,7 @@
 
 ## 💾 存档与设置
 
-更新前请备份仓库根目录下的 `UserData\saves`。游戏会在存档点保存进度。
+更新前请备份 `UserData\saves`。游戏会在存档点保存进度。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -101,6 +103,8 @@
 
 ## 🛠️ 从源码构建
 
+将完整的 `GangstarMV.app` 文件夹放在仓库根目录。
+
 需要 Visual Studio x64 C++20 工具和 MASM、包含 DXC 的 Windows SDK、CMake 3.25 或更高版本、Ninja 和 Rust（`x86_64-pc-windows-msvc`）。在仓库根目录打开 PowerShell，运行以下命令。
 
 ```powershell
@@ -114,6 +118,7 @@
 - 原包放在其他位置时，可运行 `.\Build.ps1 -Bundle 'D:\Games\GangstarMV.app'`。加上 `-Test` 可运行测试。
 - 如需 FSR 3 或 XeSS，请在构建前将对应 SDK 放入 `sdk\FidelityFX-SDK-2.4.0` 或 `sdk\XeSS-SDK-3.0.2`。可用 `-SdkRoot` 指定其他父目录。
 - 首次构建时，Cargo 会下载锁定版本的依赖。`GMV.AOT64.exe` 和 `translated.obj` 含翻译后的游戏代码，仅供本地使用。
+- [构建 Windows 便携版](../../packaging/README.md) · `.\Build.ps1 -Portable -Test`
 
 </details>
 

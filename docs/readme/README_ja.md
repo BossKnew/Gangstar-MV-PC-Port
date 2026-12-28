@@ -6,7 +6,7 @@
 
 **Windows でキーボードとマウスを使い、再びマイアミの街へ。**
 
-[![PC 版](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases)
+[![PC 版](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.0)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,16 +40,18 @@
 
 ## 📦 インストール
 
-初回リリースが [Releases](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases) に掲載されるまでは、「[ソースコードからのビルド](#build)」の手順をご利用ください。
+[GangstarMV-PC-1.0.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.0/GangstarMV-PC-1.0.0-Windows-x64.zip) をダウンロードするか、[ソースからビルド](#build)してください。
 
-1. `GangstarMV.app` フォルダーを丸ごとリポジトリのルートに置きます。
-2. ビルド後に `out\Release\GangstarMV.exe` を起動します。`GMV.AOT64.exe` と必要な DLL は同じフォルダーに置いてください。
-3. 元のアプリは毎回読み込まれます。場所を選び直すには `GangstarMV.exe --choose` を実行します。
+1. 書き込み可能なフォルダーに ZIP を展開します。
+2. `GangstarMV.app` フォルダーを丸ごと `GangstarMV.exe` と同じ場所に置きます。
+3. `GangstarMV.exe` を起動します。初回起動時に PC 上で `GMV.AOT64.exe` が生成されます。`GangstarMV.app` はそのまま残してください。
 
 <details>
 <summary>ゲームファイルの確認</summary>
 
-リポジトリのルートで `.\out\Release\GangstarMV.exe --inspect .\GangstarMV.app` を実行すると、ゲームを起動せずにファイルを確認できます。
+展開先のフォルダーで `.\GangstarMV.exe --inspect .\GangstarMV.app` を実行すると、ゲームを起動せずにファイルを確認できます。
+
+場所を選び直すには `GangstarMV.exe --choose` を実行します。
 
 **SHA-256** · `Contents/MacOS/GangstarMV`
 
@@ -63,7 +65,7 @@
 
 ## 💾 セーブデータと設定
 
-更新前にリポジトリ直下の `UserData\saves` をバックアップしてください。進行状況はチェックポイントで保存されます。
+更新前に `UserData\saves` をバックアップしてください。進行状況はチェックポイントで保存されます。
 
 | ファイル | 内容 |
 | --- | --- |
@@ -101,6 +103,8 @@
 
 ## 🛠️ ソースコードからのビルド
 
+`GangstarMV.app` フォルダーを丸ごとリポジトリのルートに置きます。
+
 Visual Studio の x64 用 C++20 ツールと MASM、DXC を含む Windows SDK、CMake 3.25 以降、Ninja、Rust（`x86_64-pc-windows-msvc`）が必要です。リポジトリのルートで PowerShell を開き、以下を実行します。
 
 ```powershell
@@ -114,6 +118,7 @@ Visual Studio の x64 用 C++20 ツールと MASM、DXC を含む Windows SDK、
 - 別の場所にあるアプリを指定するには `.\Build.ps1 -Bundle 'D:\Games\GangstarMV.app'` を実行します。`-Test` を加えるとテストも実行します。
 - FSR 3 または XeSS を使う場合は、ビルド前に対応する SDK を `sdk\FidelityFX-SDK-2.4.0` または `sdk\XeSS-SDK-3.0.2` に置きます。親フォルダーは `-SdkRoot` で変更できます。
 - 初回ビルド時に Cargo が指定バージョンの依存パッケージを取得します。`GMV.AOT64.exe` と `translated.obj` には変換後のゲームコードが含まれるため、ローカル環境でのみご利用ください。
+- [Windows 用 ZIP の作成](../../packaging/README.md) · `.\Build.ps1 -Portable -Test`
 
 </details>
 

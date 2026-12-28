@@ -6,7 +6,7 @@
 
 **Retrouvez Miami sous Windows avec un clavier et une souris.**
 
-[![Version PC](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases)
+[![Version PC](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.0)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,16 +40,18 @@
 
 ## 📦 Installation
 
-En attendant la première version sur [Releases](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases), suivez les instructions de la section « [Compilation à partir des sources](#build) ».
+Téléchargez [GangstarMV-PC-1.0.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.0/GangstarMV-PC-1.0.0-Windows-x64.zip) ou [compilez le code source](#build).
 
-1. Placez le dossier `GangstarMV.app` complet à la racine du dépôt.
-2. Compilez le projet et lancez `out\Release\GangstarMV.exe`. Laissez `GMV.AOT64.exe` et les DLL nécessaires dans le même dossier.
-3. Le jeu lit le dossier d’origine à chaque lancement. Pour en choisir un autre, exécutez `GangstarMV.exe --choose`.
+1. Extrayez le ZIP dans un dossier où vous disposez des droits d’écriture.
+2. Placez le dossier `GangstarMV.app` au complet à côté de `GangstarMV.exe`.
+3. Lancez `GangstarMV.exe`. Au premier démarrage, le programme crée `GMV.AOT64.exe` sur votre PC. Laissez `GangstarMV.app` à sa place.
 
 <details>
 <summary>Vérifier les fichiers du jeu</summary>
 
-À la racine du dépôt, exécutez `.\out\Release\GangstarMV.exe --inspect .\GangstarMV.app` pour vérifier les fichiers sans lancer le jeu.
+Exécutez `.\GangstarMV.exe --inspect .\GangstarMV.app` dans le dossier décompressé pour vérifier les fichiers sans lancer le jeu.
+
+Pour choisir un autre dossier, exécutez `GangstarMV.exe --choose`.
 
 **SHA-256** · `Contents/MacOS/GangstarMV`
 
@@ -63,7 +65,7 @@ Le jeu utilise les fichiers de langue d’origine. Si Windows est en chinois, le
 
 ## 💾 Sauvegardes et paramètres
 
-Avant toute mise à jour, sauvegardez `UserData\saves` à la racine du dépôt. Le jeu enregistre votre progression aux points de contrôle.
+Avant toute mise à jour, sauvegardez `UserData\saves`. Le jeu enregistre votre progression aux points de contrôle.
 
 | Fichier | Contenu |
 | --- | --- |
@@ -101,6 +103,8 @@ Validez les modifications de **Options → Video** avec **OK**. **Options → Gr
 
 ## 🛠️ Compilation à partir des sources
 
+Placez le dossier `GangstarMV.app` complet à la racine du dépôt.
+
 Installez les outils C++20 x64 de Visual Studio avec MASM, le SDK Windows avec DXC, CMake 3.25 ou ultérieur, Ninja et Rust (`x86_64-pc-windows-msvc`). Ouvrez PowerShell à la racine du dépôt.
 
 ```powershell
@@ -114,6 +118,7 @@ Installez les outils C++20 x64 de Visual Studio avec MASM, le SDK Windows avec D
 - Pour un autre emplacement, utilisez `.\Build.ps1 -Bundle 'D:\Games\GangstarMV.app'`. Ajoutez `-Test` pour lancer les tests.
 - Pour activer FSR 3 ou XeSS, placez le SDK correspondant dans `sdk\FidelityFX-SDK-2.4.0` ou `sdk\XeSS-SDK-3.0.2` avant de compiler. Utilisez `-SdkRoot` pour préciser le dossier parent.
 - À la première compilation, Cargo télécharge les versions spécifiées des dépendances. Gardez `GMV.AOT64.exe` et `translated.obj` sur votre ordinateur, car ils contiennent du code traduit du jeu.
+- [Créer le ZIP pour Windows](../../packaging/README.md) · `.\Build.ps1 -Portable -Test`
 
 </details>
 

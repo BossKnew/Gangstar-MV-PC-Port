@@ -1,0 +1,50 @@
+Gangstar: Miami Vindication for PC
+v1.0.0 | Windows x64
+
+Getting started
+---------------
+1. Extract every file from the ZIP into a writable folder.
+2. Put your complete GangstarMV.app folder beside GangstarMV.exe, or select
+   it when prompted. Use the unmodified Mac 1.0.0 (i386) version.
+3. Run GangstarMV.exe. On first launch the port verifies the game files
+   and builds GMV.AOT64.exe locally. This can take a few extra seconds.
+   Keep the Mac folder and the generated host in place. To select another
+   copy, run GangstarMV.exe --choose.
+
+The game is not included. No compiler or separate SDK installation is
+required. Do not distribute your game files or the locally built host.
+
+Requirements
+------------
+Windows 10 or 11 x64 with Media Foundation and H.264 support.
+A Direct3D 12 GPU with Shader Model 6.0 and 4x MSAA.
+Upscaling and frame generation depend on the GPU and driver.
+
+Controls
+--------
+WASD          Move or drive
+Shift         Sprint
+F             Enter or leave a vehicle
+Mouse         Look around
+Right click   Aim
+Left click    Fire
+Alt           Release the cursor temporarily
+Esc           Open the map or go back
+Enter/Space   Confirm or advance dialogue
+
+Settings and saves
+------------------
+Use Options > Video for resolution, fullscreen, frame cap and VSync.
+Use Options > Graphics to enable optional effects, upscaling and frame
+generation. Reflections, dynamic shadows, fog, day and night lighting,
+SSAO and bloom are off by default.
+
+Progress is saved at checkpoints. Back up UserData\saves before updating.
+To upgrade, extract the new build to a fresh directory, then copy only
+UserData\saves across. Let the new build create its own GMV.AOT64.exe.
+
+This unofficial port is independent of Gameloft. Gameloft Live and More
+Games are disabled. The full campaign has not been tested.
+See LICENSE and the licenses folder for third-party credits and terms.
+
+https://github.com/BossKnew/Gangstar-MV-PC-Port
