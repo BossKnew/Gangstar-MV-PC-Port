@@ -2,7 +2,7 @@
 
 <img src="../icon.png" alt="Gangstar: Miami Vindication" width="120" height="120">
 
-# 孤胆车神：迈阿密风云 PC 版
+# 孤胆车神：雄霸迈阿密 PC 版
 
 **在 Windows 上用键盘和鼠标重返迈阿密。**
 
