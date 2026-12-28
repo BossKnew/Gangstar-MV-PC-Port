@@ -55,10 +55,7 @@ GmvEnter PROC FRAME
     mov r11d,[r14+32]
     lea r9,dispatch
     mov r8d,[r14+36]
-    and r8d,08d5h
-    or r8d,202h
-    push r8
-    popfq
+    call loadGuestFlags
     call r9
     mov [r14],eax
     mov [r14+4],ebx
@@ -69,6 +66,7 @@ GmvEnter PROC FRAME
     mov [r14+24],ebp
     mov [r14+28],r12d
     mov [r14+32],r11d
+    call mergeGuestFlags
     mov [r14+36],r8d
     mov [r14+560],r13d
     fxsave [r14+48]
@@ -85,6 +83,45 @@ GmvEnter PROC FRAME
     pop rbx
     ret
 GmvEnter ENDP
+
+; Entry and POPFD take a guest flag word in r8d. Keep ID and DF in
+; guest state, including across scheduler exits. Only arithmetic flags
+; are taken from guest data in the host POPFQ.
+loadGuestFlags PROC
+    mov [r14+36],r8d
+    mov r10d,1
+    test r8d,400h
+    jz forwardStrings
+    neg r10d
+forwardStrings:
+    mov [r14+564],r10d
+    and r8d,08d5h
+    or r8d,202h
+    push r8
+    popfq
+    ret
+loadGuestFlags ENDP
+
+; Merge the arithmetic flags, IF and fixed bit 1 with the virtual ID
+; and direction. The signed string step is +1 (DF=0) or -1 (DF=1).
+mergeGuestFlags PROC
+    and r8d,0ad7h
+    mov r10d,[r14+36]
+    and r10d,200000h
+    or r8d,r10d
+    mov r10d,[r14+564]
+    and r10d,400h
+    or r8d,r10d
+    ret
+mergeGuestFlags ENDP
+
+readGuestFlags PROC
+    pushfq
+    mov r8d,[rsp]
+    call mergeGuestFlags
+    popfq
+    ret
+readGuestFlags ENDP
 
 ; Sweep-and-prune in the verified 1.0.0 image. These leaf helpers run
 ; inside a translated block, with 32-bit guest offsets and no host calls.
@@ -168,8 +205,10 @@ repairBounds repairRemoved, rdx, edx, ecx, 44
 repairBounds repairInserted, rcx, ecx, edx, 72
 
 ; Fixed read-only targets relative to r9. The translator supplies only
-; these three constant displacements, never an address from guest data.
+; constant displacements, never an address from guest data.
 ALIGN 8
+    dq loadGuestFlags             ; [r9-40]
+    dq readGuestFlags             ; [r9-32]
     dq repairInserted             ; [r9-24]
     dq repairRemoved              ; [r9-16]
     dq skipClosedBounds           ; [r9-8]

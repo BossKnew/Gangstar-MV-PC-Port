@@ -12,7 +12,10 @@ const PREFIX: &[u8] = include_bytes!(concat!(env!("GMV_LAYOUT"), "/prefix.dat"))
 const MIDDLE: &[u8] = include_bytes!(concat!(env!("GMV_LAYOUT"), "/middle.dat"));
 const SUFFIX: &[u8] = include_bytes!(concat!(env!("GMV_LAYOUT"), "/suffix.dat"));
 const DIGEST: &str = include_str!(concat!(env!("GMV_LAYOUT"), "/host.sha256"));
-const TEXT: usize = 15_677_802;
+const TEXT: usize = u32::from_le_bytes(*include_bytes!(concat!(
+    env!("GMV_LAYOUT"),
+    "/text-size.dat"
+))) as usize;
 const SIZE: usize = PREFIX.len() + TEXT + MIDDLE.len() + image::LIMIT * 4 + SUFFIX.len();
 
 fn ready(host: &Path) -> Result<bool, String> {

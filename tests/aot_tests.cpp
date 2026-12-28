@@ -1708,6 +1708,90 @@ void testGameFixes() {
     }
 }
 
+void testCpuProbe() {
+    // The i386 feature probe toggles EFLAGS.ID, tests CPUID.01H:EDX.MMX
+    // and restores the original ID bit. Exercise both initial values.
+    Backend cpu;
+    constexpr uint32_t sp = stack + 4096, result = 0x649fc0, id = 1u << 21;
+    cpu.map(result & ~(gap - 1), gap, readable | writable);
+    cpu.seal();
+    cpu.write(sp, &returned, sizeof returned);
+    for (uint32_t initial : {0u, id}) {
+        Context state;
+        state.flags = initial | 0x8d5;
+        cpu.restore(state);
+        cpu.set(Reg::esp, sp);
+        cpu.set(Reg::ebx, 0x89abcdef);
+        const auto exit = cpu.run(0x3465e0, 10);
+        cpu.save(state);
+        uint32_t detected;
+        cpu.read(result, &detected, sizeof detected);
+        expect(exit.why == Stop::returnedToHost && cpu.reg(Reg::eax) == 1 && detected == 1,
+               "i386 CPUID probe failed to detect MMX on AMD64");
+        expect((state.flags & id) == initial && cpu.reg(Reg::esp) == sp + 4 &&
+                   cpu.reg(Reg::ebx) == 0x89abcdef,
+               "CPUID probe failed to restore ID or caller state");
+    }
+}
+
+void testStringDirections() {
+    Backend cpu;
+    cpu.seal();
+    constexpr uint32_t src = heap + 64, dst = heap + 128, df = 1u << 10;
+    constexpr uint32_t movsd = 0x5a42, stosd = 0x15e2e1, cmpsb = 0x1d3c05;
+    const uint32_t words[] = {11, 22, 33};
+    cpu.write(src - 4, words, sizeof words);
+    for (const auto pc : {movsd, stosd, cmpsb}) {
+        for (uint32_t direction : {0u, df}) {
+            Context state;
+            state.flags = 0x8d5 | direction;
+            cpu.restore(state);
+            cpu.write(dst - 4, words, sizeof words);
+            if (pc != cmpsb)
+                cpu.fill(dst - 4, 0, sizeof words);
+            cpu.set(Reg::eax, 42);
+            cpu.set(Reg::esi, src);
+            cpu.set(Reg::edi, dst);
+            cpu.set(Reg::ecx, 3);
+            // Run one REP iteration per slice, including a resume at the same PC.
+            const uint32_t step = pc == cmpsb ? 1 : 4;
+            for (unsigned n : {1u, 2u}) {
+                const auto stop = cpu.run(pc, 2);
+                cpu.save(state);
+                const auto offset = direction ? 0u - n * step : n * step;
+                expect(stop.why == Stop::budget && stop.pc == pc && cpu.reg(Reg::ecx) == 3 - n &&
+                           cpu.reg(Reg::esi) == (pc == stosd ? src : src + offset) &&
+                           cpu.reg(Reg::edi) == dst + offset,
+                       "REP direction or resume");
+                expect((state.flags & (df | 0x8d5)) == (direction | (pc == cmpsb ? 0x44u : 0x8d5u)),
+                       "REP flags");
+            }
+            if (pc != cmpsb) {
+                uint32_t out[3];
+                cpu.read(dst - 4, out, sizeof out);
+                const unsigned neighbor = direction ? 0 : 2;
+                expect(out[1] == (pc == movsd ? words[1] : 42u) && out[2 - neighbor] == 0 &&
+                           out[neighbor] == (pc == movsd ? words[neighbor] : 42u),
+                       "REP wrote the wrong words");
+            }
+        }
+    }
+    // Enter at CLD, immediately before MOV ESI,EBX and REPE CMPSB.
+    Context backwards;
+    backwards.flags = df;
+    cpu.restore(backwards);
+    cpu.write(dst, words + 1, sizeof(uint32_t));
+    cpu.set(Reg::ebx, src);
+    cpu.set(Reg::edi, dst);
+    cpu.set(Reg::ecx, 2);
+    const auto stop = cpu.run(0x1d3c02, 2);
+    Context after;
+    cpu.save(after);
+    expect(stop.pc == cmpsb && !(after.flags & df) && cpu.reg(Reg::esi) == src + 1 &&
+               cpu.reg(Reg::edi) == dst + 1,
+           "CLD did not restore forward comparison");
+}
+
 void testBoundWalk() {
     // Exercise a real hot loop. Each upper endpoint advances the scan by
     // exactly one 12-byte bound, leaving the outstanding count untouched.
@@ -2221,6 +2305,9 @@ void test() {
     }
     // Native access violations must stop the current run and identify the gate.
     reject([&] { call(tellFn, 0, 0, 0); }, "AOT fault");
+    // The i386 prologue at 0x3210 deliberately falls through to UD2.
+    cpu.set(Reg::esp, sp);
+    reject([&] { cpu.run(0x3210, 10); }, "AOT fault 0xc000001d pc=0x3213");
 }
 } // namespace
 int main() {
@@ -2228,6 +2315,8 @@ int main() {
         test();
         testPlayback();
         testVehicleLook();
+        testCpuProbe();
+        testStringDirections();
         testBoundWalk();
         testSweep();
         testMinimapAndSprint();

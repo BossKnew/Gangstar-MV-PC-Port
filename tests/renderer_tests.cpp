@@ -37,7 +37,7 @@ void depthTest() {
         gpu.drawUi(b, {white, b.dataBytes});
         b.dataBytes = 0;
     };
-    std::vector<uint32_t> pixels(b.x1 * b.y1);
+    std::vector<uint32_t> pixels(size_t(b.x1) * b.y1);
     // Same pipeline, different depth intervals. Raw clip Z alone would
     // incorrectly put the distant red plane ahead of the green one.
     for (bool reverseOrder : {false, true}) {
@@ -104,7 +104,7 @@ void aaModesTest(bool hardware) {
         triangle();
         b.layer = wire::Layer::overlay;
         point(160, 16);
-        std::vector<uint32_t> image(mode.w * mode.h), repeated(image.size());
+        std::vector<uint32_t> image(size_t(mode.w) * mode.h), repeated(image.size());
         gpu.finishUI(image);
         auto gray = [&](unsigned x, unsigned y) { return image[y * mode.w + x] & 255; };
         unsigned blended = 0;
@@ -268,7 +268,7 @@ void smaaTest(bool hardware) {
             b.dataBytes = 0;
         };
         const auto start = gpu.smaaFrames();
-        std::vector<uint32_t> image(mode.w * mode.h), again(image.size());
+        std::vector<uint32_t> image(size_t(mode.w) * mode.h), again(image.size());
         auto gray = [&](unsigned x, unsigned y) { return image[y * mode.w + x] & 255; };
         gpu.clear({0x4100, 0, 1, {0, 0, 0, 1}, mode, settings}, false);
         // Two identical diagonals, only the scene may be smoothed.

@@ -55,9 +55,12 @@ add_custom_target(gmv_rust DEPENDS "${TRANSLATOR}" "${APP_CHECK}")
 
 # Only the local host and its tests link the translated game image.
 set(TRANSLATED "${PROJECT_BINARY_DIR}/translated.obj")
+if(GMV_PORTABLE)
+  set(TRANSLATED_SIZE "${PROJECT_BINARY_DIR}/layout/text-size.dat")
+endif()
 set(ENTRY "${PROJECT_BINARY_DIR}/enter.obj")
-add_custom_command(OUTPUT "${TRANSLATED}"
-  COMMAND "${TRANSLATOR}" "${GAME_IMAGE}" "${TRANSLATED}"
+add_custom_command(OUTPUT "${TRANSLATED}" ${TRANSLATED_SIZE}
+  COMMAND "${TRANSLATOR}" "${GAME_IMAGE}" "${TRANSLATED}" ${TRANSLATED_SIZE}
   DEPENDS "${TRANSLATOR}" "${GAME_IMAGE}" VERBATIM)
 add_custom_command(OUTPUT "${ENTRY}"
   COMMAND "${ML64}" /nologo /c "/Fo${ENTRY}" "${PROJECT_SOURCE_DIR}/src/aot/enter.asm"

@@ -17,7 +17,7 @@ add_custom_command(OUTPUT "${tool}"
   DEPENDS rust/layout.rs rust/coff.rs VERBATIM)
 add_custom_command(OUTPUT "${blank}"
   COMMAND "${tool}" object
-  DEPENDS "${tool}" WORKING_DIRECTORY "${layout}" VERBATIM)
+  DEPENDS "${tool}" "${TRANSLATED_SIZE}" WORKING_DIRECTORY "${layout}" VERBATIM)
 set_source_files_properties("${blank}" PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
 gmv_host(GMV.Layout gmv_blank "${blank}")
 set_target_properties(GMV.Layout PROPERTIES OUTPUT_NAME layout RUNTIME_OUTPUT_DIRECTORY "${layout}")
@@ -27,7 +27,7 @@ add_custom_command(OUTPUT ${pieces}
   COMMAND "${tool}" split
   COMMAND "${PWSH}" -NoProfile -File "${CMAKE_CURRENT_LIST_DIR}/Verify-Layout.ps1"
           -Reference "$<TARGET_FILE:GMV.AOT64>" -LayoutDir "${layout}"
-  DEPENDS "${tool}" GMV.Layout GMV.AOT64 packaging/Verify-Layout.ps1
+  DEPENDS "${tool}" "${TRANSLATED_SIZE}" GMV.Layout GMV.AOT64 packaging/Verify-Layout.ps1
   WORKING_DIRECTORY "${layout}" VERBATIM)
 
 set(portable_lib "${PROJECT_BINARY_DIR}/portable-cargo/release/gmv_appcheck.lib")
@@ -36,7 +36,7 @@ add_custom_command(OUTPUT "${portable_lib}"
           --manifest-path "${PROJECT_SOURCE_DIR}/rust/Cargo.toml"
           --target-dir "${PROJECT_BINARY_DIR}/portable-cargo" --locked --offline
           --release --lib --features portable
-  DEPENDS ${pieces} gmv_rust rust/Cargo.toml rust/Cargo.lock rust/appcheck.rs
+  DEPENDS ${pieces} "${TRANSLATED_SIZE}" gmv_rust rust/Cargo.toml rust/Cargo.lock rust/appcheck.rs
           rust/image.rs rust/profile.rs rust/translate.rs rust/portable.rs VERBATIM)
 add_custom_target(gmv_portable_lib DEPENDS "${portable_lib}")
 gmv_launcher(GangstarMVPortable "${portable_lib}")

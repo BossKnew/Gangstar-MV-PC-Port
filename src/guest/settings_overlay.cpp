@@ -111,7 +111,7 @@ std::vector<uint8_t> makeAtlas(const mac::DatReader& pack, bool chinese, TextSca
         ~Runtime() { GdiplusShutdown(token); }
     } runtime;
     const auto width = density.extent(atlasW), height = density.extent(atlasH);
-    std::vector<uint8_t> pixels(width * height * 4);
+    std::vector<uint8_t> pixels(size_t(width) * height * 4);
     Bitmap surface(width, height, width * 4, PixelFormat32bppPARGB, pixels.data());
     Graphics g(&surface);
     if (g.ScaleTransform(float(width) / atlasW, float(height) / atlasH) != Ok)

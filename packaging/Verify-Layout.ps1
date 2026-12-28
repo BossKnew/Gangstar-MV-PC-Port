@@ -28,7 +28,8 @@ try {
 [Array]::Copy($layout,$clock,$ref,$clock,4)
 $parts = 'prefix.dat','middle.dat','suffix.dat'
 $offset = 0
-$skip = @(15677802,24887296,0)
+$textSize = [BitConverter]::ToUInt32([IO.File]::ReadAllBytes((Join-Path $LayoutDir 'text-size.dat')),0)
+$skip = @($textSize,24887296,0)
 for ($i=0; $i -lt $parts.Count; ++$i) {
     $part = [IO.File]::ReadAllBytes((Join-Path $LayoutDir $parts[$i]))
     $piece = [Security.Cryptography.SHA256]::HashData($part)

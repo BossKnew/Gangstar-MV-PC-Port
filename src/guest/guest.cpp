@@ -997,7 +997,8 @@ class Cpu {
     std::unordered_map<uint32_t, uint32_t> boundTextures;
     std::unordered_set<uint32_t> textureNames;
     struct Texture {
-        uint32_t width = 0, height = 0, format = 0, type = 0, stride = 0;
+        uint32_t width = 0, height = 0, format = 0, type = 0;
+        size_t stride = 0;
         std::vector<uint8_t> bytes;
         uint32_t revision = 0;
         bool dirty = true;
@@ -1881,13 +1882,14 @@ class Cpu {
             }
             if (level == 0) {
                 ++uploads;
+                const auto byteCount = size_t(rows) * stride;
                 if ((!images.contains(id) && images.size() >= 1024) ||
-                    rows * stride > (format == 0x80e1 ? wire::imageCapacity : wire::textureCapacity))
+                    byteCount > (format == 0x80e1 ? wire::imageCapacity : wire::textureCapacity))
                     return "startup texture limit";
                 auto& im = images[id];
                 im = {w, h, format, type, stride, {}, ++imageRevision, true};
                 if (src) {
-                    im.bytes.resize(rows * stride);
+                    im.bytes.resize(byteCount);
                     machine.read(src, im.bytes.data(), im.bytes.size());
                 }
             }

@@ -324,7 +324,7 @@ void testReflections(bool hardware) {
         expect(info.reflected == paintCar && info.ssao && info.bloom && info.fog && info.shadows,
                "missing effect during native rendering");
     };
-    std::vector<uint32_t> reference(output.w * output.h), actual(reference.size());
+    std::vector<uint32_t> reference(size_t(output.w) * output.h), actual(reference.size());
     std::vector<float> depth(reference.size()), nativeDepth(reference.size());
     for (auto aa : {wire::AntiAliasing::smaa, wire::AntiAliasing::msaa}) {
         options.aa = aa;
@@ -434,7 +434,7 @@ void testReflections(bool hardware) {
         expect(contrast(200) > 40 && contrast(372) > 5, "SR lost the panorama or its reflection");
         frame(5, false);
         const auto& info = renderer.sceneFrame();
-        depth.resize(info.width * info.height);
+        depth.resize(size_t(info.width) * info.height);
         std::vector<uint32_t> motion(depth.size());
         renderer.readSceneDepth(depth);
         renderer.readSceneMotion(motion);
@@ -1228,7 +1228,7 @@ void testDepth(bool hardware, bool fgOnly) {
         const wire::Graphics options{aa};
         b.x1 = mode.w;
         b.y1 = mode.h;
-        std::vector<uint32_t> pixels(mode.w * mode.h), preview(pixels.size());
+        std::vector<uint32_t> pixels(size_t(mode.w) * mode.h), preview(pixels.size());
         std::vector<float> depth(pixels.size());
         auto index = [&](unsigned x) { return mode.w * (mode.h / 2) + x; };
         const auto left = index(40), right = index(mode.w - 40);
@@ -1335,7 +1335,7 @@ void testDepth(bool hardware, bool fgOnly) {
     const wire::Display mode{1280, 720};
     b.x1 = mode.w;
     b.y1 = mode.h;
-    std::vector<uint32_t> vectors(mode.w * mode.h);
+    std::vector<uint32_t> vectors(size_t(mode.w) * mode.h);
     // Compare native frames to the capture path while rotating upload slots,
     // changing texture revisions and switching AA with work still in flight.
     std::vector<uint32_t> reference(vectors.size());
@@ -1506,7 +1506,7 @@ void testDepth(bool hardware, bool fgOnly) {
                                "lost SR input or motion history between queued frames");
                     }
                 }
-                std::vector<uint32_t> image(screen.w * screen.h);
+                std::vector<uint32_t> image(size_t(screen.w) * screen.h);
                 renderer.clear(clear, false);
                 mesh(10, 0, 0);
                 // One output-pixel HUD strip, impossible to reproduce if upscaled.
@@ -1528,7 +1528,7 @@ void testDepth(bool hardware, bool fgOnly) {
                            (image[center - 1] & 0x00ff00) >= 0x00fb00 &&
                            (image[center + 1] & 0x00ff00) >= 0x00fb00,
                        "SR jitter or full-resolution HUD composition");
-                vectors.resize(info.width * info.height);
+                vectors.resize(size_t(info.width) * info.height);
                 renderer.readSceneMotion(vectors);
                 const auto mid = vectors[info.width * (info.height / 2) + info.width / 2];
                 expect(std::abs(velocity(mid)) < .01f && std::abs(velocity(mid, true)) < .01f,

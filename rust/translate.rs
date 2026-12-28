@@ -19,6 +19,9 @@ struct Emitter {
     forward: Vec<(usize, u32)>,
 }
 
+// Context::direction in backend.hpp. CLD and STD never change the host DF.
+const DIRECTION: i64 = 564;
+
 fn address_reg(r: R) -> Option<R> {
     match r {
         R::None => Some(R::None),
@@ -143,6 +146,11 @@ impl Emitter {
         }
     }
     fn string(&mut self, i: &Instruction) -> Option<()> {
+        // The address-size override would use CX, SI and DI, not their
+        // 32-bit counterparts. Do not silently widen those instructions.
+        if !matches!(i.op0_kind(), OpKind::MemoryESEDI | OpKind::MemorySegESI) {
+            return None;
+        }
         // Each iteration re-zero-extends ESI/EDI, even at the 32-bit wrap.
         // jrcxz and lea leave the guest comparison flags intact.
         let rep = i.has_rep_prefix() || i.has_repne_prefix();
@@ -166,11 +174,22 @@ impl Emitter {
                     .ok()?,
             )?;
         }
-        let step = if cmp { 1 } else { 4 };
+        // Use the signed direction as an index. LEA wraps each pointer at
+        // 32 bits and leaves the CMPSB result (or incoming flags) intact.
+        let direction = MemoryOperand::with_base_displ(R::R14, DIRECTION);
+        self.emit(Instruction::with2(Code::Mov_r32_rm32, R::R10D, direction).ok()?)?;
+        let advance = |r: R| {
+            let mem = MemoryOperand::with_base_index_scale(
+                r.full_register(),
+                R::R10,
+                if cmp { 1 } else { 4 },
+            );
+            Instruction::with2(Code::Lea_r32_m, r, mem).ok()
+        };
         if mov || cmp {
-            self.bytes(&[0x8d, 0x76, step]);
-        } // lea esi,[rsi+step]
-        self.bytes(&[0x8d, 0x7f, step]);
+            self.emit(advance(R::ESI)?)?;
+        }
+        self.emit(advance(R::EDI)?)?;
         if rep {
             self.bytes(&[0x8d, 0x49, 0xff, 0xe3, if cmp { 11 } else { 9 }]); // --ecx, jrcxz end
             if cmp {
@@ -226,6 +245,9 @@ impl Emitter {
             return Some(());
         }
         match i.code() {
+            // Deliberate i386 traps must report the faulting guest PC via
+            // the backend's illegal-instruction handler, even on fallthrough.
+            Ud2 => self.bytes(&[0x0f, 0x0b]),
             Call_rel32_32 | Jmp_rel32_32 | Jmp_rel8_32 => {
                 if i.code() == Call_rel32_32 {
                     self.push(Err(next));
@@ -264,13 +286,17 @@ impl Emitter {
                 self.pop(R::EBP, 0)
             } // mov r12d,ebp
             Pushfd => {
-                self.bytes(&[0x9c, 0x41, 0x58]);
+                self.bytes(&[0x41, 0xff, 0x51, 0xe0]); // call [r9-32]: readGuestFlags
                 self.push(Ok(R::R8D))
             }
             Popfd => {
                 self.pop(R::R8D, 0);
-                // Keep only arithmetic flags. Never change host TF, DF, IOPL or AC.
-                self.bytes(&[0x41, 0x81, 0xe0, 0xd5, 0x08, 0, 0, 0x41, 0x50, 0x9d]);
+                self.bytes(&[0x41, 0xff, 0x51, 0xd8]); // call [r9-40]: loadGuestFlags
+            }
+            Cld | Std => {
+                let direction = MemoryOperand::with_base_displ(R::R14, DIRECTION);
+                let step = if i.code() == Cld { 1i32 } else { -1 };
+                self.emit(Instruction::with2(Mov_rm32_imm32, direction, step).ok()?)?;
             }
             Lea_r32_m => self.ea(&i, guest_reg(i.op0_register())?)?,
             Stosd_m32_EAX | Cmpsb_m8_m8 | Movsd_m32_m32 => self.string(&i)?,
@@ -405,7 +431,6 @@ fn ordinary(m: Mnemonic) -> bool {
             | Addsd
             | Cmovae
             | Subsd
-            | Cld
             | Sbb
             | Idiv
             | Minss
@@ -634,11 +659,25 @@ mod tests {
     }
 
     #[test]
+    fn direction_changes_only_write_the_guest_step() {
+        for (byte, step) in [(0xfc, 1), (0xfd, u32::MAX)] {
+            let i = translated(&[byte]).unwrap();
+            assert_eq!(i.len(), 1);
+            assert_eq!(i[0].code(), Code::Mov_rm32_imm32);
+            assert_eq!(i[0].memory_base(), R::R14);
+            assert_eq!(i[0].memory_displacement64(), DIRECTION as u64);
+            assert_eq!(i[0].immediate32(), step);
+        }
+    }
+
+    #[test]
     fn unsupported_encodings_do_not_fall_through() {
         for bytes in [
             &[0x0f, 0x05][..],
             &[0xf4],
-            &[0xfd],
+            &[0x67, 0xf3, 0xa5],
+            &[0x67, 0xf3, 0xa6],
+            &[0x67, 0xf3, 0xab],
             &[0x64, 0x8b, 0x03],
             &[0x0f, 0xa3, 0x08],
         ] {

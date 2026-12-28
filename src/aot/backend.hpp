@@ -29,11 +29,13 @@ struct alignas(16) Context {
     uint32_t regs[8]{}, pc{}, flags{2};
     uint8_t* base{};
     uint32_t fx[128]{0x037f, 0, 0, 0, 0, 0, 0x1f80}; // FXSAVE, empty x87 stack
-    uint32_t remaining{}, reserved[3]{};
+    uint32_t remaining{};
+    int32_t direction = 1; // Scratch for string instructions, derived from EFLAGS.DF on entry.
+    uint32_t reserved[2]{};
 };
 static_assert(sizeof(void*) == 8 && offsetof(Context, pc) == 32 && offsetof(Context, flags) == 36 &&
               offsetof(Context, base) == 40 && offsetof(Context, fx) == 48 &&
-              offsetof(Context, remaining) == 560);
+              offsetof(Context, remaining) == 560 && offsetof(Context, direction) == 564);
 
 class Backend {
     struct Release {

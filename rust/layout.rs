@@ -4,7 +4,6 @@
 mod coff;
 use std::{fs, io, path::Path};
 
-const TEXT: usize = 15_677_802;
 const INDEX: usize = 0x5ef000;
 const T: &[u8; 16] = b"GMV_TEXT_1.0.0__";
 const I: &[u8; 16] = b"GMV_DATA_1.0.0__";
@@ -20,9 +19,11 @@ fn marker(file: &[u8], name: &[u8]) -> usize {
 }
 
 fn main() -> io::Result<()> {
+    let size = fs::read("text-size.dat")?;
+    let text_size = u32::from_le_bytes(size.try_into().expect("invalid code size")) as usize;
     match std::env::args().nth(1).as_deref() {
         Some("object") => {
-            let mut text = vec![0xcc; TEXT];
+            let mut text = vec![0xcc; text_size];
             text[..T.len()].copy_from_slice(T);
             let mut index = vec![0u32; INDEX];
             for (slot, bytes) in index.iter_mut().zip(I.chunks_exact(4)) {
@@ -34,18 +35,20 @@ fn main() -> io::Result<()> {
             let host = fs::read("layout.exe")?;
             let text = marker(&host, T);
             let index = marker(&host, I);
-            assert!(text + TEXT <= index && index + INDEX * 4 <= host.len());
-            assert!(host[text + T.len()..text + TEXT].iter().all(|&b| b == 0xcc));
+            assert!(text + text_size <= index && index + INDEX * 4 <= host.len());
+            assert!(host[text + T.len()..text + text_size]
+                .iter()
+                .all(|&b| b == 0xcc));
             assert!(host[index + I.len()..index + INDEX * 4]
                 .iter()
                 .all(|&b| b == 0));
             fs::write("prefix.dat", &host[..text])?;
-            fs::write("middle.dat", &host[text + TEXT..index])?;
+            fs::write("middle.dat", &host[text + text_size..index])?;
             fs::write("suffix.dat", &host[index + INDEX * 4..])?;
             println!(
                 "Host layout: {} linker bytes, {} local code bytes, {} local index bytes",
-                host.len() - TEXT - INDEX * 4,
-                TEXT,
+                host.len() - text_size - INDEX * 4,
+                text_size,
                 INDEX * 4
             );
             Ok(())
