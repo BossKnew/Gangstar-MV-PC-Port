@@ -6,7 +6,7 @@
 
 **在 Windows 上用鍵盤和滑鼠重返邁阿密。**
 
-[![PC 版本](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.0)
+[![PC 版本](https://img.shields.io/badge/release-v1.0.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.1)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,7 +40,7 @@
 
 ## 📦 安裝
 
-下載 [GangstarMV-PC-1.0.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.0/GangstarMV-PC-1.0.0-Windows-x64.zip)，或[從原始碼建置](#build)。
+下載 [GangstarMV-PC-1.0.1-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.1/GangstarMV-PC-1.0.1-Windows-x64.zip)，或[從原始碼建置](#build)。
 
 1. 將 ZIP 解壓縮到有寫入權限的資料夾。
 2. 將完整的 `GangstarMV.app` 資料夾放在 `GangstarMV.exe` 旁邊。

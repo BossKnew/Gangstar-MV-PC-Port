@@ -6,7 +6,7 @@
 
 **Volte a Miami no Windows com mouse e teclado.**
 
-[![Versão para PC](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.0)
+[![Versão para PC](https://img.shields.io/badge/release-v1.0.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.1)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,7 +40,7 @@
 
 ## 📦 Instalação
 
-Baixe [GangstarMV-PC-1.0.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.0/GangstarMV-PC-1.0.0-Windows-x64.zip) ou [compile o código-fonte](#build).
+Baixe [GangstarMV-PC-1.0.1-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.1/GangstarMV-PC-1.0.1-Windows-x64.zip) ou [compile o código-fonte](#build).
 
 1. Extraia o ZIP para uma pasta com permissão de gravação.
 2. Coloque a pasta `GangstarMV.app` inteira ao lado de `GangstarMV.exe`.

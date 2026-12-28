@@ -6,7 +6,7 @@
 
 **Windows에서 마우스와 키보드로 마이애미를 누비세요.**
 
-[![PC 버전](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.0)
+[![PC 버전](https://img.shields.io/badge/release-v1.0.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.1)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,7 +40,7 @@
 
 ## 📦 설치
 
-[GangstarMV-PC-1.0.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.0/GangstarMV-PC-1.0.0-Windows-x64.zip) 파일을 내려받거나 [소스 코드로 빌드](#build)하세요.
+[GangstarMV-PC-1.0.1-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.1/GangstarMV-PC-1.0.1-Windows-x64.zip) 파일을 내려받거나 [소스 코드로 빌드](#build)하세요.
 
 1. 쓰기 권한이 있는 폴더에 ZIP 파일을 풉니다.
 2. `GangstarMV.app` 폴더 전체를 `GangstarMV.exe`와 같은 위치에 놓습니다.

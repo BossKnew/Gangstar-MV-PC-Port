@@ -1,5 +1,5 @@
 Gangstar: Miami Vindication for PC
-v1.0.0 | Windows x64
+v1.0.1 | Windows x64
 
 Getting started
 ---------------
