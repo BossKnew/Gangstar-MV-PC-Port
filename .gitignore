@@ -1,0 +1,31 @@
+# Local game, SDKs, profiles and captures
+*.app/
+*.ipa
+*.zip
+*.dat
+*.mov
+*.sav
+*.preferences
+*.bin
+UserData/
+/sdk/
+/Reference/
+
+# Build outputs
+/out/
+/build/
+/dist/
+target/
+CMakeUserPresets.json
+.vs/
+*.user
+*.obj
+*.lib
+*.exe
+*.dll
+*.pdb
+*.ilk
+*.exp
+*.dxil
+*.dmp
+*.log

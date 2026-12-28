@@ -1,0 +1,192 @@
+cmake_minimum_required(VERSION 3.25)
+if(CMAKE_BUILD_TYPE)
+  set(CMAKE_TRY_COMPILE_CONFIGURATION "${CMAKE_BUILD_TYPE}")
+endif()
+project(GangstarMV VERSION 1.0.0 LANGUAGES CXX RC)
+if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+  message(FATAL_ERROR "Use a Windows x64 MSVC developer environment")
+endif()
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED YES)
+set(CMAKE_CXX_EXTENSIONS NO)
+add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/W4;/permissive-;/utf-8;/EHsc;/Zc:__cplusplus>")
+add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE _WIN32_WINNT=0x0A00)
+include_directories(src)
+option(BUILD_TESTING "Build the regression tests" OFF)
+
+# Some localized MSVC installations print UTF-8 even when CMake detects a
+# legacy console code page. A wrong Ninja prefix loses every header dependency.
+if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja")
+  set(probe "${CMAKE_BINARY_DIR}/CMakeFiles/gmv-include-check")
+  file(WRITE "${probe}.hpp" "\n")
+  file(WRITE "${probe}.cpp" "#include \"gmv-include-check.hpp\"\n")
+  execute_process(COMMAND "${CMAKE_CXX_COMPILER}" /nologo /TP /Zs /utf-8 /showIncludes "${probe}.cpp"
+    OUTPUT_VARIABLE trace ERROR_VARIABLE trace ENCODING UTF-8 RESULT_VARIABLE result)
+  if(result EQUAL 0 AND trace MATCHES "([^:\r\n]+: +[^:\r\n]+: +)[a-zA-Z]:")
+    set(prefix "${CMAKE_MATCH_1}")
+    if(NOT prefix MATCHES "�")
+      set(CMAKE_CL_SHOWINCLUDES_PREFIX "${prefix}")
+    endif()
+  endif()
+endif()
+
+set(GMV_BUNDLE "${PROJECT_SOURCE_DIR}/GangstarMV.app" CACHE PATH "Mac 1.0.0 app bundle")
+set(GMV_SDK_ROOT "${PROJECT_SOURCE_DIR}/sdk" CACHE PATH "Optional graphics SDK directory")
+set(GAME_IMAGE "${GMV_BUNDLE}/Contents/MacOS/GangstarMV")
+if(NOT EXISTS "${GAME_IMAGE}")
+  message(FATAL_ERROR "Set GMV_BUNDLE to your Mac 1.0.0 GangstarMV.app folder")
+endif()
+find_program(CARGO cargo REQUIRED)
+find_program(ML64 ml64 REQUIRED)
+find_program(DXC dxc REQUIRED)
+
+# Build the translator and bundle checker together, sharing the locked dependencies.
+set(RUST_DIR "${PROJECT_BINARY_DIR}/cargo")
+set(APP_CHECK "${RUST_DIR}/release/gmv_appcheck.lib")
+set(TRANSLATOR "${RUST_DIR}/release/gmv-aot.exe")
+set(CARGO_FLAGS --manifest-path "${PROJECT_SOURCE_DIR}/rust/Cargo.toml"
+                --target-dir "${RUST_DIR}" --locked --release)
+add_custom_command(OUTPUT "${TRANSLATOR}" "${APP_CHECK}"
+  COMMAND "${CARGO}" build ${CARGO_FLAGS}
+  DEPENDS rust/Cargo.toml rust/Cargo.lock rust/profile.rs rust/appcheck.rs
+          rust/main.rs rust/coff.rs rust/image.rs rust/translate.rs VERBATIM)
+add_custom_target(gmv_rust DEPENDS "${TRANSLATOR}" "${APP_CHECK}")
+
+# Only the local host and its tests link the translated game image.
+set(TRANSLATED "${PROJECT_BINARY_DIR}/translated.obj")
+set(ENTRY "${PROJECT_BINARY_DIR}/enter.obj")
+add_custom_command(OUTPUT "${TRANSLATED}"
+  COMMAND "${TRANSLATOR}" "${GAME_IMAGE}" "${TRANSLATED}"
+  DEPENDS "${TRANSLATOR}" "${GAME_IMAGE}" VERBATIM)
+add_custom_command(OUTPUT "${ENTRY}"
+  COMMAND "${ML64}" /nologo /c "/Fo${ENTRY}" "${PROJECT_SOURCE_DIR}/src/aot/enter.asm"
+  DEPENDS src/aot/enter.asm VERBATIM)
+set_source_files_properties("${TRANSLATED}" "${ENTRY}" PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
+add_library(gmv_runtime STATIC src/aot/backend.cpp "${TRANSLATED}" "${ENTRY}")
+add_library(macho STATIC src/mac/image.cpp)
+add_executable(GMV.AOT64 src/guest/main.cpp src/guest/guest.cpp src/guest/settings_overlay.cpp)
+target_link_libraries(GMV.AOT64 PRIVATE gmv_runtime macho xinput bcrypt shell32 ole32 uuid gdiplus)
+
+add_library(gmv_renderer STATIC
+  src/d3d12/renderer.cpp src/d3d12/reflections.cpp src/d3d12/post_process.cpp
+  src/d3d12/smaa.cpp src/d3d12/scene_depth.cpp src/d3d12/effects.cpp
+  src/d3d12/xess.cpp src/d3d12/fsr.cpp)
+set(SMAA_DIR "${PROJECT_SOURCE_DIR}/third_party/smaa")
+target_include_directories(gmv_renderer PRIVATE "${PROJECT_BINARY_DIR}" "${SMAA_DIR}")
+target_link_libraries(gmv_renderer PUBLIC d3d12 dxgi user32 gdi32 imm32)
+
+# Each shader variant has a distinct generated header and matching C++ symbol.
+function(shader name source stage entry)
+  set(output "${PROJECT_BINARY_DIR}/${name}.h")
+  set(input "${PROJECT_SOURCE_DIR}/shaders/${source}.hlsl")
+  set(deps "${input}")
+  if(source MATCHES "^(lighting|ui)$")
+    list(APPEND deps shaders/actor_fade.hlsli)
+  elseif(source MATCHES "^(reflections|scene_depth)$")
+    list(APPEND deps shaders/water.hlsli)
+  elseif(source STREQUAL "smaa_1x")
+    list(APPEND deps "${SMAA_DIR}/SMAA.hlsl")
+  endif()
+  add_custom_command(OUTPUT "${output}"
+    COMMAND "${DXC}" -E "${entry}" -T "${stage}_6_0" -WX -O3 ${ARGN}
+            -Vn "g_${name}" -Fh "${output}" "${input}"
+    DEPENDS ${deps} VERBATIM)
+  target_sources(gmv_renderer PRIVATE "${output}")
+endfunction()
+
+foreach(stage vs ps)
+  shader(${stage} fixture ${stage} ${stage}_main)
+  shader(movie_${stage} movie ${stage} ${stage}_main)
+  shader(ui_${stage} ui ${stage} ${stage}_main)
+  shader(scene_${stage} ui ${stage} ${stage}_main -D SCENE=1)
+endforeach()
+shader(reactive_ps ui ps ps_main -D SCENE=1 -D REACTIVE=1)
+shader(native_ps ui ps ps_main -D SCENE=1 -D NATIVE_DEPTH=1)
+set(material -D SCENE=1 -D REFLECTIONS=1)
+shader(material_ps ui ps ps_main ${material})
+shader(material_reactive_ps ui ps ps_main ${material} -D REACTIVE=1)
+shader(native_material_ps ui ps ps_main ${material} -D NATIVE_DEPTH=1)
+foreach(stage vs ps)
+  shader(paint_${stage} ui ${stage} ${stage}_main ${material} -D PAINT=1)
+  shader(native_paint_${stage} ui ${stage} ${stage}_main ${material} -D PAINT=1 -D NATIVE_DEPTH=1)
+endforeach()
+shader(paint_reactive_ps ui ps ps_main ${material} -D PAINT=1 -D REACTIVE=1)
+shader(reflections_ps reflections ps ps_main)
+shader(transfer_ps transfer ps ps_main)
+shader(castShadow lighting vs castShadow)
+shader(fadeShadow lighting ps fadeShadow)
+shader(illuminate lighting ps illuminate)
+foreach(pass occlusion denoise shade highlights reduce expand combine)
+  shader(post_${pass} post_process ps ${pass})
+endforeach()
+foreach(pass motion resolve nearest view)
+  shader(depth_${pass} scene_depth ps ps_main -D DEPTH_${pass}=1)
+endforeach()
+foreach(pass detect calculate blend)
+  shader(smaa_${pass} smaa_1x ps ${pass} -HV 2018 -I "${SMAA_DIR}")
+endforeach()
+
+# SDKs are optional and independent. Keep runtime files alongside their notices.
+set(FFX_ROOT "${GMV_SDK_ROOT}/FidelityFX-SDK-2.4.0")
+set(FFX_KIT "${FFX_ROOT}/Kits/FidelityFX")
+if(EXISTS "${FFX_KIT}/upscalers/include/ffx_upscale.h")
+  target_include_directories(gmv_renderer SYSTEM PRIVATE "${FFX_KIT}" "${FFX_ROOT}/Kits/OpenSource")
+  target_compile_definitions(gmv_renderer PRIVATE GMV_FFX=1)
+  foreach(lib loader upscaler framegeneration)
+    configure_file("${FFX_KIT}/signedbin/amd_fidelityfx_${lib}_dx12.dll"
+                   "amd_fidelityfx_${lib}_dx12.dll" COPYONLY)
+  endforeach()
+  file(STRINGS "${FFX_ROOT}/Kits/OpenSource/amd/antilag2/ffx_antilag2_dx12.h" notice LIMIT_COUNT 20)
+  list(JOIN notice "\n" notice)
+  file(WRITE "${PROJECT_BINARY_DIR}/AntiLag2-LICENSE.txt" "${notice}\n")
+  configure_file("${FFX_KIT}/docs/license.md" FidelityFX-LICENSE.md COPYONLY)
+  configure_file("${FFX_ROOT}/3rdpartynotice.md" FidelityFX-NOTICES.md COPYONLY)
+  message(STATUS "AMD FidelityFX enabled")
+endif()
+set(XESS_ROOT "${GMV_SDK_ROOT}/XeSS-SDK-3.0.2")
+if(EXISTS "${XESS_ROOT}/inc/xess/xess.h")
+  target_include_directories(gmv_renderer SYSTEM PRIVATE "${XESS_ROOT}/inc")
+  target_compile_definitions(gmv_renderer PRIVATE GMV_XESS=1)
+  foreach(lib libxess libxess_fg libxell)
+    configure_file("${XESS_ROOT}/bin/${lib}.dll" "${lib}.dll" COPYONLY)
+  endforeach()
+  configure_file("${XESS_ROOT}/LICENSE.txt" XeSS-LICENSE.txt COPYONLY)
+  configure_file("${XESS_ROOT}/third-party-programs.txt" XeSS-NOTICES.txt COPYONLY)
+  message(STATUS "Intel XeSS enabled")
+endif()
+
+set(RESOURCES src/desktop/GMV.manifest src/desktop/GangstarMV.rc)
+set_source_files_properties(src/desktop/GangstarMV.rc PROPERTIES
+  INCLUDE_DIRECTORIES "${PROJECT_SOURCE_DIR}/src/desktop"
+  OBJECT_DEPENDS "${PROJECT_SOURCE_DIR}/src/desktop/GangstarMV.ico")
+add_executable(GangstarMV WIN32 src/desktop/main.cpp src/media/movie.cpp
+               src/media/playback.cpp src/media/audio.cpp ${RESOURCES})
+target_link_options(GangstarMV PRIVATE /ENTRY:wmainCRTStartup)
+add_dependencies(GangstarMV gmv_rust GMV.AOT64)
+target_link_libraries(GangstarMV PRIVATE "${APP_CHECK}" gmv_renderer shell32 ole32 uuid
+  bcrypt ntdll advapi32 userenv ws2_32 dbghelp synchronization mfplat mfreadwrite mfuuid shlwapi xaudio2)
+
+if(BUILD_TESTING)
+  enable_testing()
+  foreach(test image tree dat input profile protocol session aot)
+    add_executable(${test}_tests tests/${test}_tests.cpp)
+    add_test(NAME ${test} COMMAND ${test}_tests)
+  endforeach()
+  set_tests_properties(session PROPERTIES TIMEOUT 10)
+  target_link_libraries(image_tests PRIVATE macho)
+  target_link_libraries(aot_tests PRIVATE gmv_runtime)
+  foreach(test renderer scene)
+    add_executable(${test}_tests tests/${test}_tests.cpp ${RESOURCES})
+    target_link_libraries(${test}_tests PRIVATE gmv_renderer)
+    add_test(NAME ${test} COMMAND ${test}_tests)
+  endforeach()
+  foreach(mode pacing aa-modes smaa)
+    add_test(NAME ${mode} COMMAND renderer_tests --${mode})
+  endforeach()
+  add_test(NAME rust COMMAND "${CARGO}" test ${CARGO_FLAGS} --offline)
+  add_test(NAME reject-wrong-build COMMAND "${TRANSLATOR}" "${PROJECT_SOURCE_DIR}/CMakeLists.txt"
+           "${PROJECT_BINARY_DIR}/rejected.obj")
+  set_tests_properties(reject-wrong-build PROPERTIES WILL_FAIL TRUE)
+  add_test(NAME bundle COMMAND GangstarMV --inspect "${GMV_BUNDLE}")
+  add_test(NAME ipc-render COMMAND GangstarMV --self-test)
+endif()

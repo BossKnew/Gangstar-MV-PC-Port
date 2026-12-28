@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.ico binary
+*.png binary
+*.webp binary
+*.jpg binary
+
+# Preserve the vendored shader and lookup tables as supplied.
+third_party/smaa/SMAA.hlsl linguist-vendored whitespace=-blank-at-eol
+third_party/smaa/Textures/*.h linguist-vendored whitespace=-blank-at-eol

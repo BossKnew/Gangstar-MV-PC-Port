@@ -1,0 +1,18 @@
+[package]
+name = "gmv-aot"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+name = "gmv_appcheck"
+path = "appcheck.rs"
+crate-type = ["staticlib"]
+
+[[bin]]
+name = "gmv-aot"
+path = "main.rs"
+
+[dependencies]
+iced-x86 = { version = "=1.21.0", default-features = false, features = ["std", "decoder", "encoder", "instr_info"] }

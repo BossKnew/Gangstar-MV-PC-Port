@@ -1,0 +1,4 @@
+#include "d3d12/window_resource.h"
+
+// Original 16, 32, 128 and 256 px icons from GangstarMV.app/Contents/Resources/icon.icns.
+IDI_GANGSTARMV ICON "GangstarMV.ico"
