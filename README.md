@@ -93,13 +93,15 @@ Back up `UserData\saves` before updating. The game saves at checkpoints.
 
 ## 🖥️ Display and graphics
 
+With no saved resolution, the game starts at **2560 × 1440** on displays at least 1440 pixels tall and **1280 × 720** on smaller displays. Choose from 1280 × 720, 1920 × 1080, 2560 × 1440 and 3840 × 2160.
+
 | Menu | Settings (defaults in bold) |
 | --- | --- |
-| Video | **1280 × 720 windowed** · 30 / **60 FPS** · **VSync on** |
-| Graphics 1/4 | Upscaling and frame generation **off** · Quality / Balanced / Performance |
-| Graphics 2/4 | **SMAA** · **4× AF** · Reflections and shadows **off** |
-| Graphics 3/4 | Density and draw distance **1×** · Fog and day/night lighting **off** |
-| Graphics 4/4 | SSAO and bloom **off** |
+| Video | **Windowed** · 30 / **60 FPS** · **VSync on** |
+| Graphics 1/4 | Upscaling and frame generation **off** · **Quality** / Balanced / Performance |
+| Graphics 2/4 | **4× MSAA** · **16× AF** · Reflections and shadows **on** |
+| Graphics 3/4 | Density and draw distance **2×** · Fog and day/night lighting **on** |
+| Graphics 4/4 | SSAO and bloom **on** |
 
 Apply **Options → Video** changes with **OK**. **Options → Graphics** settings save automatically. Upscaling replaces native anti-aliasing. Frame generation can raise the displayed FPS above the render cap.
 

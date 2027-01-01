@@ -202,7 +202,10 @@ int main() {
     p.swap = {wire::Phase::title, 0, {Kind::keyDown, 0, 0, 40}};
     if (wire::valid(p, wire::Op::swap, 4))
         return 42;
-    input::Settings panel;
+    // An existing profile keeps its own values and cycling order.
+    input::Settings panel{wire::Graphics{}};
+    input::MenuState menu;
+    auto observe = [&](std::string_view name) { menu.observe(name, panel); };
     input::Navigation tabs;
     using Sound = input::Settings::Sound;
     auto sound = Sound::none;
@@ -225,7 +228,7 @@ int main() {
         auto release = send({Kind::release, x, y});
         return down.kind == Kind::motion && release.kind == Kind::motion;
     };
-    panel.observe("widgetVolumes.txtSFX");
+    observe("widgetVolumes.txtSFX");
     if (tap(82).y != 508 || tap(40).kind != Kind::motion || !panel.graphics || sound != Sound::tab)
         return 43;
     using AA = wire::AntiAliasing;
@@ -339,7 +342,7 @@ int main() {
         click(200, 417) || panel.graphics || panel.page != Layout::upscaling)
         return 58;
     constexpr auto footer = input::Settings::footerY;
-    panel.observe("widgetScreenResolution.txtTitle");
+    observe("widgetScreenResolution.txtTitle");
     send({Kind::motion, 752, rows[2]});
     if (tap(79).y != rows[2] || tap(81).y != rows[3] || tap(79).kind != Kind::motion ||
         panel.pendingFps != 30 || panel.options.fpsLimit != 60 || tap(81).y != footer ||
@@ -376,13 +379,13 @@ int main() {
     send({Kind::release, 1082, rows[1]});
     if (sound != Sound::none || panel.options.anisotropy != 8)
         return 89;
-    panel.observe("widgetActionKeyTitle.titleAction");
+    observe("widgetActionKeyTitle.titleAction");
     if (panel.visible() || panel.graphics || click(190, 508))
         return 53;
     // Pause OPTIONS builds Sound before its shared sidebar. On return,
     // the same fifth slot is the map's Main Menu button.
-    panel.observe("widgetVolumes.txtSFX");
-    panel.observe("widgetIGMenu.groupBoutons.btnMenu%d");
+    observe("widgetVolumes.txtSFX");
+    observe("widgetIGMenu.groupBoutons.btnMenu%d");
     if (!click(190, 508) || sound != Sound::tab || !click(Layout::pagerLeft, pager) ||
         sound != Sound::arrow || panel.page != Layout::post || !click(1082, rows[0]) || !extra.bloom ||
         !click(1082, rows[1]) || !extra.ssao || !click(Layout::pagerLeft, pager) ||
@@ -390,14 +393,59 @@ int main() {
         !extra.ssao)
         return 65;
     const auto applied = panel.options;
-    panel.observe("widgetIGMenu.groupBoutons.btnMenu%d");
-    panel.observe("widgetMapLegend.btnLegend");
+    observe("widgetIGMenu.groupBoutons.btnMenu%d");
+    observe("widgetMapLegend.btnLegend");
     if (panel.visible() || panel.graphics || panel.page != Layout::upscaling || click(190, 508) ||
         panel.options != applied)
         return 66;
-    panel.observe("widgetVolumes.txtSFX");
+    observe("widgetVolumes.txtSFX");
     if (!panel.visible() || panel.graphics || panel.options != applied)
         return 67;
+    // Returning to Main from a paused game leaves the IPC phase at story.
+    // Repeat through both sidebar orders, including a cancelled prompt.
+    using Action = Layout::Action;
+    for (bool sidebarFirst : {false, true}) {
+        observe("widgetMapLegend.btnLegend");
+        observe("widgetConfirm");
+        observe("widgetConfirm.btnNo");
+        if (menu.page != Page::main || menu.frontEnd || menu.confirmYes || panel.visible())
+            return 91;
+        observe("widgetConfirm");
+        observe("widgetConfirm.btnYes");
+        observe("widgetMainMenu.btnMain%d");
+        if (!menu.frontEnd || !menu.confirmYes || menu.page != Page::main)
+            return 92;
+        observe("widgetIGMenu.groupBoutons.btnMenu%d");
+        observe("widgetAchievements.content.anim.btnScroll.entry%d.txtTitle");
+        if (menu.page != Page::info || panel.visible())
+            return 93;
+        observe("widgetMainMenu.btnMain%d");
+        if (sidebarFirst)
+            observe("widgetIGMenu.groupBoutons.btnMenu%d");
+        observe("widgetVolumes.txtMusic");
+        if (!sidebarFirst)
+            observe("widgetIGMenu.groupBoutons.btnMenu%d");
+        if (menu.page != Page::settings || !panel.visible() || panel.hit(190, 508) != Action::graphics)
+            return 94;
+        observe("widgetMouseSencitivity.Title");
+        if (panel.visible() || panel.hit(190, 508) != Action::none)
+            return 95;
+        observe("widgetVolumes.txtSFX");
+        observe("widgetScreenResolution.txtTitleFullScrean");
+        if (!panel.video() || panel.hit(1082, rows[0]) != Action::vsync ||
+            panel.hit(1082, rows[3]) != Action::fps || !click(190, 508))
+            return 96;
+        observe("widgetScreenResolution.txtTitle");
+        if (!panel.graphics || panel.options != applied || !click(Layout::pagerRight, pager))
+            return 97;
+        send({Kind::press, 1082, rows[0]});
+        observe("widgetMapLegend.btnLegend");
+        if (panel.visible() || panel.graphics || panel.pressed != Action::none || menu.frontEnd)
+            return 98;
+    }
+    input::Settings fresh;
+    if (fresh.options != input::defaultGraphics || !fresh.pendingSync || fresh.pendingFps != 60)
+        return 99;
     if (unexpectedSound)
         return 90;
     for (auto [x, y] : {std::pair{1220, 50}, {1160, 103}, {1218, 691}, {1114, 535}, {1279, 719}}) {

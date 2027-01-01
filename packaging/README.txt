@@ -37,10 +37,15 @@ Enter/Space   Confirm or advance dialogue
 
 Settings and saves
 ------------------
-Use Options > Video for resolution, fullscreen, frame cap and VSync.
-Use Options > Graphics to enable optional effects, upscaling and frame
-generation. Reflections, dynamic shadows, fog, day and night lighting,
-SSAO and bloom are off by default.
+Options > Video starts in windowed mode at 60 FPS with VSync on.
+With no saved resolution, displays at least 1440 pixels tall default to
+2560 x 1440. Other displays default to 1280 x 720. The four choices are
+1280 x 720, 1920 x 1080, 2560 x 1440 and 3840 x 2160. Apply with OK.
+
+Options > Graphics defaults to 4x MSAA, 16x anisotropic filtering,
+2x NPC density and 2x draw distance. Enhanced reflections, dynamic
+shadows, fog, day and night lighting, SSAO and bloom are on by default.
+Upscaling and frame generation are off. Graphics changes save automatically.
 
 Progress is saved at checkpoints. Back up UserData\saves before updating.
 To upgrade, extract the new build to a fresh directory, then copy only

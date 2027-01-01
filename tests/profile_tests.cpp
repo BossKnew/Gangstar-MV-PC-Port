@@ -42,8 +42,20 @@ void test() {
     candidate(saved);
     check(win::findBundle(saved, bin, game) == saved, "prefer selected bundle");
     mac::SessionFiles first(dir);
-    check(!first.save.exists && !first.preferences.exists && first.display == wire::Display{},
-          "fresh profile");
+    const auto initial = input::defaultDisplay(mac::SessionFiles::primaryHeight());
+    const wire::Graphics preset{wire::AntiAliasing::msaa, 16, 1, wire::Off, 1, wire::Off, 2, 60,
+                                {1, 1, 1, 2, 2, 1, 1, 1}};
+    check(!first.save.exists && !first.preferences.exists && first.display == initial &&
+              first.graphics == preset && preset.valid(),
+          "fresh profile defaults");
+    constexpr std::array modes{wire::Display{1280, 720}, wire::Display{1920, 1080}, wire::Display{2560, 1440},
+                               wire::Display{3840, 2160}};
+    check(input::resolutions == modes, "video menu order");
+    check(mac::SessionFiles::loadDisplay(dir, 0) == modes[0] &&
+              mac::SessionFiles::loadDisplay(dir, 1439) == modes[0] &&
+              mac::SessionFiles::loadDisplay(dir, 1440) == modes[2] &&
+              mac::SessionFiles::loadDisplay(dir, 2160) == modes[2],
+          "monitor height cutoff");
     mac::DatStream stream{};
     check(!first.save.open("wb"), "create save");
     first.save.reserveWrite(stream, 1)[0] = 17;
@@ -53,9 +65,13 @@ void test() {
     check(!first.preferences.open("wb"), "create preferences");
     first.preferences.reserveWrite(stream, 1)[0] = 4;
     first.close(first.preferences);
-    const wire::Display video{1280, 768, 1};
+    const wire::Display video{1920, 1080, 1}, removed{1280, 768, 1};
     first.rememberDisplay(video);
     first.rememberDisplay({0, 0, 9});
+    first.rememberDisplay(removed);
+    check(mac::SessionFiles::loadDisplay(dir, 1080) == video &&
+              mac::SessionFiles::loadDisplay(dir, 2160) == video,
+          "supported saved mode must override automatic selection");
     const wire::Graphics graphics{wire::AntiAliasing::msaa, 16, 0};
     first.rememberGraphics(graphics);
     first.rememberGraphics({wire::AntiAliasing::msaa, 3, 0});
@@ -216,11 +232,16 @@ void test() {
     check(!second.save.open("wb") && second.save.reserveWrite(stream, UINT64_MAX).empty(), "oversize");
     second.close(second.save);
     check(mac::SessionFiles(dir).save.bytes == std::vector<uint8_t>{42, 23}, "failed write replaced save");
+    std::ofstream(dir / L"display.bin", std::ios::binary)
+        .write(reinterpret_cast<const char*>(&removed), sizeof removed);
+    check(mac::SessionFiles::loadDisplay(dir, 1080) == wire::Display{1280, 720, 1} &&
+              mac::SessionFiles::loadDisplay(dir, 1440) == wire::Display{2560, 1440, 1},
+          "retired mode should retain fullscreen");
     std::ofstream(dir / L"display.bin", std::ios::binary) << "broken";
     std::ofstream(dir / L"graphics.bin", std::ios::binary) << "broken";
     mac::SessionFiles third(dir);
-    check(third.graphics == wire::Graphics{}, "invalid graphics settings");
-    check(third.display == wire::Display{}, "invalid video mode");
+    check(third.graphics == preset, "invalid graphics settings");
+    check(third.display == initial, "invalid video mode");
     third.remove(third.save);
     mac::SessionFiles fourth(dir);
     check(!fourth.save.exists && fourth.preferences.bytes[0] == 4, "remove targeted save only");

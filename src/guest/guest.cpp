@@ -16,6 +16,7 @@
 #include <deque>
 #include "gl/format.hpp"
 #include "gl/indices.hpp"
+#include "mac/menu_font.hpp"
 #include "mac/rbtree.hpp"
 #include "mac/session_files.hpp"
 #include <optional>
@@ -50,6 +51,7 @@ class Cpu {
     std::unordered_map<uint32_t, uint32_t> magFilters, wrapS, wrapT;
     const mac::DatReader& dat;
     mac::DatCache streetPacks;
+    std::optional<std::vector<uint8_t>> menuFont;
     std::unordered_map<uint32_t, mac::DatStream> files;
     uint64_t fileBytes = 0, bytesRead = 0;
     static constexpr uint32_t fileCookie = 0x74616467;
@@ -728,74 +730,36 @@ class Cpu {
     using Page = input::Page;
     mutable bool sawNewGameButton = false, skipLabel = false, dialog = false;
     bool loadingSave = false;
-    mutable Page page = Page::main, pendingPage = Page::main;
+    mutable input::MenuState menuState;
     mutable unsigned menuReturns = 0, settingsVisits = 0, infoVisits = 0, confirmVisits = 0;
-    mutable bool confirmYes = false;
-    bool confirmedQuit() const { return phase >= wire::Phase::menu && confirmYes; }
+    bool confirmedQuit() const { return phase >= wire::Phase::menu && menuState.confirmYes; }
     bool inSettings() const {
-        return page == Page::settings &&
-               (phase == wire::Phase::menu || (phase == wire::Phase::story && !cameraActive));
+        return menuState.page == Page::settings &&
+               (menuState.frontEnd || (phase == wire::Phase::story && !cameraActive));
     }
     void observeWidget(std::string_view name) const {
         if (name == "widgetSkipScene.txtCutsceneSkipButton")
             skipLabel = true;
         if (name == "widgetSkipScene.whiteArrows")
             dialog = true;
-        // The pause map uses the same confirmation dialog as the title
-        // menu, but opening it does not change the story phase.
-        if (name == "widgetConfirm" && page != Page::confirm) {
-            page = Page::confirm;
-            ++confirmVisits;
-        } else if (page == Page::confirm &&
-                   (name == "widgetConfirm.btnYes" || name == "widgetConfirm.btnNo")) {
-            // The main menu is rebuilt before terminate: runs. Keep the
-            // answer for this click even after the dialog has gone away.
-            confirmYes = name == "widgetConfirm.btnYes";
-            if (!confirmYes)
-                page = Page::main;
-        }
-        // The pause map and OPTIONS both build widgetIGMenu. Only the
-        // panel-specific widgets distinguish them, and the first panel
-        // is built before the sidebar. Keep gameplay in the story phase.
-        if (phase == wire::Phase::story) {
-            if ((page == Page::main || page == Page::settings) && name.starts_with("widget")) {
-                settings.observe(name);
-                if (page == Page::main && settings.panel != input::Settings::Panel::none) {
-                    page = Page::settings;
-                    ++settingsVisits;
-                    menuOpened = frameNo;
-                } else if (page == Page::settings && settings.panel == input::Settings::Panel::none) {
-                    page = Page::main;
-                    ++menuReturns;
-                }
-            }
+        if ((phase != wire::Phase::menu && phase != wire::Phase::story) || !name.starts_with("widget"))
             return;
-        }
-        if (phase != wire::Phase::menu)
-            return;
-        if (page == Page::settings)
-            settings.observe(name);
-        if (name == "widgetMainMenu.btnMain%d") {
-            if (page != Page::main)
-                ++menuReturns;
-            page = Page::main;
-            pendingPage = Page::main;
+        const auto previous = menuState.page;
+        menuState.observe(name, settings);
+        if (menuState.page != previous) {
             menuOpened = frameNo;
-        } else if (name == "widgetIGMenu.groupBoutons.btnMenu%d" && page == Page::main) {
-            page = pendingPage == Page::info ? Page::info : Page::settings;
-            if (page == Page::info)
-                ++infoVisits;
-            else
+            if (menuState.page == Page::settings)
                 ++settingsVisits;
-        } else if (page == Page::main && lastPress > menuOpened &&
-                   (drag || (lastRelease >= lastPress && frameNo - lastRelease <= 3))) {
-            if (name == "widgetMainMenu.btnMain1")
-                sawNewGameButton = true;
-            if (name == "widgetMainMenu.btnMain2")
-                pendingPage = Page::settings;
-            if (name == "widgetMainMenu.btnMain3")
-                pendingPage = Page::info;
+            else if (menuState.page == Page::info)
+                ++infoVisits;
+            else if (menuState.page == Page::confirm)
+                ++confirmVisits;
+            else if (menuState.page == Page::main)
+                ++menuReturns;
         }
+        if (menuState.frontEnd && menuState.page == Page::main && name == "widgetMainMenu.btnMain1" &&
+            lastPress > menuOpened && (drag || (lastRelease >= lastPress && frameNo - lastRelease <= 3)))
+            sawNewGameButton = true;
     }
     uint32_t mouseObject = 0, inputView = 0;
     bool keyWindow = false, drag = false, rightDrag = false, rightEvent = false;
@@ -899,16 +863,24 @@ class Cpu {
             worldStart = swaps;
             phase = wire::Phase::title;
         }
-        if (phase == wire::Phase::title && menuHits && keyStep == 2 && menuSurface)
+        if (phase == wire::Phase::title && menuHits && keyStep == 2 && menuSurface) {
             phase = wire::Phase::menu;
+            menuState.frontEnd = true;
+        }
         // A second press can arrive during the fade, and confirming New Game
         // rebuilds the menu. Neither the last button nor a pending drag tells
         // us whether the original game has already left the menu.
-        else if (phase == wire::Phase::menu && !menuSurface && projected &&
-                 (loadingSave || (page == Page::main && lastRelease && gameCursorHidden())))
-            phase = wire::Phase::chapter;
-        else if (phase == wire::Phase::chapter && projected && (loadingSave || (skipLabel && dialog)))
+        else if (menuState.frontEnd && !menuSurface && projected &&
+                 (loadingSave || (menuState.page == Page::main && lastRelease && gameCursorHidden()))) {
+            menuState.frontEnd = false;
+            if (phase == wire::Phase::menu)
+                phase = wire::Phase::chapter;
+            else
+                loadingSave = false;
+        } else if (phase == wire::Phase::chapter && projected && (loadingSave || (skipLabel && dialog))) {
             phase = wire::Phase::story;
+            loadingSave = false;
+        }
         titleImage = projected = menuSurface = false;
         // Waiting at the title is unbounded. Check progress only while
         // loading and after the player has asked to enter the menu.
@@ -920,7 +892,7 @@ class Cpu {
             ++frameNo;
         }
 
-        cameraActive = phase == wire::Phase::story && gameCursorHidden();
+        cameraActive = phase == wire::Phase::story && !menuState.frontEnd && gameCursorHidden();
         auto camera = sceneCamera.finish();
         if (camera.available()) {
             camera.timeMs = SceneActors::clockMs(machine);
@@ -964,9 +936,9 @@ class Cpu {
                 keyAt = swaps;
         } else {
             const bool dialogue = phase == wire::Phase::story && !cameraActive && word(frontEndState) == 2;
-            const auto inputPage = phase == wire::Phase::menu || inSettings() ? page
-                                   : dialogue                                 ? Page::dialogue
-                                                                              : Page::other;
+            const auto inputPage = menuState.frontEnd || inSettings() ? menuState.page
+                                   : dialogue                         ? Page::dialogue
+                                                                      : Page::other;
             auto action = nav.translate(reply.input, inputPage, sessionFiles.save.exists, settings);
             if (inputPage == Page::settings)
                 sound = settings.handle(action);
@@ -1565,7 +1537,7 @@ class Cpu {
             settingsOverlay.alignSlider(*batch);
         if (batch->layer == wire::Layer::overlay &&
             ((inSettings() && settings.visible()) ||
-             (phase == wire::Phase::menu && page == Page::main && settingsOverlay.slidingOut())))
+             (menuState.frontEnd && menuState.page == Page::main && settingsOverlay.slidingOut())))
             settingsOverlay.draw(*batch, payload, settings, float(my) - nativeMouseY, surface, drawUi);
         else
             drawUi(*batch, payload);
@@ -2282,7 +2254,7 @@ class Cpu {
             // original lock and skip clearing the sampled button levels
             // only for those four callers with an idle front end.
             const auto caller = word(reg(Reg::ebp) + 4);
-            if (phase == wire::Phase::menu && word(frontEndState) == 0 &&
+            if (menuState.frontEnd && word(frontEndState) == 0 &&
                 (caller == 0xcd90d || caller == 0xcd981 || caller == 0xcdae6 || caller == 0xcdb84)) {
                 ++menuFadeResets;
                 if (drag)
@@ -2450,10 +2422,19 @@ class Cpu {
                 description += " " + std::to_string(word(mib + 4 * i));
             return description;
         } else if (name == "_CGMainDisplayID") {
-            screen.dmSize = sizeof screen;
-            if (!displayQueried && !EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &screen))
-                return "primary mode unavailable";
-            displayQueried = true;
+            if (!displayQueried) {
+                screen.dmSize = sizeof screen;
+                if (!EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &screen))
+                    return "primary mode unavailable";
+                // Cocoa clamps a window to its virtual desktop. Keep that
+                // desktop large enough for every render size, or a mode
+                // above the monitor size breaks the game's mouse mapping.
+                // The host still fits the window to the real work area.
+                screen.dmPelsWidth = input::resolutions.back().w;
+                screen.dmPelsHeight = input::resolutions.back().h;
+                screen.dmBitsPerPel = 32;
+                displayQueried = true;
+            }
             result = primaryDisplay;
         } else if (name == "_CGGetOnlineDisplayList" || name == "_CGGetActiveDisplayList") {
             // This test configuration exports exactly one virtual display.
@@ -2508,18 +2489,9 @@ class Cpu {
             owned.insert(result);
             // The game retains a selection after releasing the temporary
             // CFArray. Give each enumerated mode a stable display-owned ID.
-            if (displayModes.empty()) {
-                DEVMODEW mode{};
-                mode.dmSize = sizeof mode;
-                for (DWORD idx = 0; idx < 4096 && EnumDisplaySettingsW(nullptr, idx, &mode); ++idx) {
-                    if ((mode.dmBitsPerPel == 16 || mode.dmBitsPerPel == 32) &&
-                        wire::Display{mode.dmPelsWidth, mode.dmPelsHeight}.valid())
-                        displayModes.push_back(displayMode({mode.dmPelsWidth, mode.dmPelsHeight,
-                                                            mode.dmDisplayFrequency, mode.dmBitsPerPel}));
-                }
-            }
             if (displayModes.empty())
-                return "no display modes";
+                for (auto mode : input::resolutions)
+                    displayModes.push_back(displayMode({mode.w, mode.h, screen.dmDisplayFrequency, 32}));
             arrays[result] = displayModes;
         } else if (name == "_CGDisplayModeGetWidth" && modes.contains(word(sp + 4))) {
             result = modes.at(word(sp + 4)).w;
@@ -3286,7 +3258,7 @@ class Cpu {
                 }
                 // Continue reopens the save for reading while leaving the menu.
                 // The initial save check happens at startup, before this phase.
-                if (phase == wire::Phase::menu && file == &sessionFiles.save && !file->writable)
+                if (menuState.frontEnd && file == &sessionFiles.save && !file->writable)
                     loadingSave = true;
                 file->token = allocate(128);
                 files[file->token].bytes = file->bytes;
@@ -3308,6 +3280,16 @@ class Cpu {
             std::optional<mac::DatBytes> data;
             if (id)
                 data = phase == wire::Phase::story ? streetPacks.read(dat, *id) : dat.read(*id);
+            if (id == mac::chineseFont && data) {
+                // All streams share one immutable, session-owned copy.
+                if (!menuFont) {
+                    const auto latin = dat.read(mac::latinFont);
+                    menuFont =
+                        mac::withLatinGlyphs(data->bytes, latin ? latin->bytes : std::span<const uint8_t>{});
+                }
+                if (!menuFont->empty())
+                    data = mac::DatBytes{*menuFont, {}};
+            }
             if (!data) {
                 errorCode(2);
                 result = 0;
@@ -4346,12 +4328,12 @@ class Cpu {
             }
             if (!inputs.empty() && inputs.front().kind <= Kind::rightRelease) {
                 auto event = inputs.front();
-                if (phase == wire::Phase::menu && page == Page::main)
+                if (menuState.frontEnd && menuState.page == Page::main)
                     event = input::mainMenuPointer(event, drag, rightDrag);
                 // Win32 can deliver a press without a preceding move (e.g.
                 // after a page change). Let the menu sample the exact target
                 // first, leaving the one real press at the head of the queue.
-                const bool hover = (phase == wire::Phase::menu || inSettings()) && event.kind == Kind::press &&
+                const bool hover = (menuState.frontEnd || inSettings()) && event.kind == Kind::press &&
                                    (!lastMove || lastMove < menuOpened || mx != event.x || my != event.y);
                 if (hover)
                     event.kind = Kind::motion;
@@ -4387,7 +4369,7 @@ class Cpu {
                 if (event.kind == Kind::press) {
                     sel = "mouseDown:";
                     drag = true;
-                    confirmYes = false;
+                    menuState.confirmYes = false;
                     lastPress = frameNo;
                     pressedAt = now;
                 }
@@ -4546,7 +4528,7 @@ class Cpu {
                     : "") +
                (offlineRequests ? " | offline requests declined=" + std::to_string(offlineRequests) : "") +
                (appStarted ? " | GameDelegate launch dispatched" : "") +
-               (displayQueried ? " | primary=" + std::to_string(screen.dmPelsWidth) + "x" +
+               (displayQueried ? " | virtual display=" + std::to_string(screen.dmPelsWidth) + "x" +
                                      std::to_string(screen.dmPelsHeight)
                                : "") +
                (configured ? " | seeded" : " | fresh") +
@@ -4696,8 +4678,8 @@ class Cpu {
             machine.write(sp, arguments, sizeof arguments);
         }
         machine.set(Reg::esp, sp);
-        // The application entry enumerates display modes via Win32. Allow
-        // for a busy desktop without relaxing individual initializer limits.
+        // The application entry queries the primary display and creates
+        // the window. Keep individual initializer limits independent.
         const auto timeout = deferred ? 48 : startup ? 12 : 2;
         auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(timeout);
         unsigned frameStart = swaps;

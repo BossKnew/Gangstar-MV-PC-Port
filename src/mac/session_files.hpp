@@ -1,6 +1,6 @@
 #pragma once
 #include "mac/dat.hpp"
-#include "ipc/wire.hpp"
+#include "input/video.hpp"
 #include <cstring>
 #include <vector>
 
@@ -53,7 +53,7 @@ struct SessionFile {
 struct SessionFiles {
     SessionFile preferences, save;
     wire::Display display{};
-    wire::Graphics graphics{};
+    wire::Graphics graphics = input::defaultGraphics;
 
   private:
     std::filesystem::path directory;
@@ -110,15 +110,16 @@ struct SessionFiles {
     // Only the interactive player supplies a directory. Probes and scripted
     // runs always start fresh and cannot touch a player's progress.
     explicit SessionFiles(const std::filesystem::path& dir = {}) : directory(dir) {
+        if (!directory.empty())
+            std::filesystem::create_directories(directory);
+        display = loadDisplay(directory);
         if (directory.empty())
             return;
-        std::filesystem::create_directories(directory);
         load(path(save), save);
         load(path(preferences), preferences);
-        display = loadDisplay(directory);
-        graphics = loadOptions<wire::Graphics>(directory / L"graphics.bin");
+        graphics = loadOptions(directory / L"graphics.bin", input::defaultGraphics);
     }
-    template <class T> static T loadOptions(const std::filesystem::path& path) {
+    template <class T> static T loadOptions(const std::filesystem::path& path, T fallback) {
         SessionFile mode;
         load(path, mode);
         // Older files are complete prefixes. Missing fields retain their defaults.
@@ -151,7 +152,7 @@ struct SessionFiles {
                     restored.aa = wire::AntiAliasing::smaa;
                 if (fsrOnly) {
                     if (restored.sr > wire::FSR || restored.quality > 4)
-                        return {};
+                        return fallback;
                     // Retired Native AA maps to native output, Ultra Performance to Performance.
                     if (!restored.quality)
                         restored.sr = wire::Off;
@@ -172,7 +173,7 @@ struct SessionFiles {
                 auto& extra = restored.enhancements;
                 if (extra.legacyNightLights > 1 || extra.legacyNpcFade > 1 || extra.legacyExtendedSea > 1 ||
                     extra.reserved > 1)
-                    return {};
+                    return fallback;
                 // Keep lighting if either half was enabled. The multipliers and MSAA
                 // now determine fade, extended sea and alpha to coverage.
                 extra.dayNightLighting |= extra.legacyNightLights;
@@ -186,10 +187,23 @@ struct SessionFiles {
             if (restored.valid())
                 return restored;
         }
-        return {};
+        return fallback;
     }
-    static wire::Display loadDisplay(const std::filesystem::path& directory) {
-        return loadOptions<wire::Display>(directory / L"display.bin");
+    static uint32_t primaryHeight() {
+        DEVMODEW mode{};
+        mode.dmSize = sizeof mode;
+        return EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &mode) ? mode.dmPelsHeight : 0;
+    }
+    static wire::Display loadDisplay(const std::filesystem::path& directory,
+                                     uint32_t height = primaryHeight()) {
+        auto fallback = input::defaultDisplay(height);
+        if (directory.empty())
+            return fallback;
+        const auto saved = loadOptions(directory / L"display.bin", fallback);
+        if (input::selectable(saved))
+            return saved;
+        fallback.fullscreen = saved.fullscreen;
+        return fallback;
     }
     void rememberGraphics(wire::Graphics mode) {
         if (directory.empty() || !mode.valid() || mode == graphics)
@@ -203,7 +217,7 @@ struct SessionFiles {
         graphics = mode;
     }
     void rememberDisplay(wire::Display mode) {
-        if (directory.empty() || !mode.valid() || mode == display)
+        if (directory.empty() || !mode.valid() || !input::selectable(mode) || mode == display)
             return;
         replace(directory / L"display.bin", &mode, sizeof mode);
         display = mode;

@@ -93,13 +93,15 @@ Sichere vor einem Update den Ordner `UserData\saves`. Das Spiel speichert an Kon
 
 ## 🖥️ Anzeige und Grafik
 
+Ohne gespeicherte Auflösung startet das Spiel auf Bildschirmen ab 1440 Pixeln Höhe mit **2560 × 1440**, sonst mit **1280 × 720**. Zur Auswahl stehen 1280 × 720, 1920 × 1080, 2560 × 1440 und 3840 × 2160.
+
 | Menü | Einstellungen (Standardwerte fett) |
 | --- | --- |
-| Video | **1280 × 720 im Fenster** · 30 / **60 FPS** · **VSync ein** |
-| Graphics 1/4 | Upscaling und Frame Generation **aus** · Qualität / Ausgewogen / Leistung |
-| Graphics 2/4 | **SMAA** · **4× AF** · Reflexionen und Schatten **aus** |
-| Graphics 3/4 | Dichte und Sichtweite **1×** · Nebel und Tag-/Nachtbeleuchtung **aus** |
-| Graphics 4/4 | SSAO und Bloom **aus** |
+| Video | **Fenstermodus** · 30 / **60 FPS** · **VSync ein** |
+| Graphics 1/4 | Upscaling und Frame Generation **aus** · **Qualität** / Ausgewogen / Leistung |
+| Graphics 2/4 | **4× MSAA** · **16× AF** · Reflexionen und Schatten **ein** |
+| Graphics 3/4 | Dichte und Sichtweite **2×** · Nebel und Tag-/Nachtbeleuchtung **ein** |
+| Graphics 4/4 | SSAO und Bloom **ein** |
 
 Bestätige Änderungen unter **Options → Video** mit **OK**. **Options → Graphics** speichert sie automatisch. Upscaling übernimmt die Kantenglättung. Mit Frame Generation kann die angezeigte Bildrate über dem FPS-Limit liegen.
 

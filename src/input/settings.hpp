@@ -1,6 +1,5 @@
 #pragma once
-#include "ipc/wire.hpp"
-#include <string_view>
+#include "input/video.hpp"
 
 namespace input {
 // All coordinates are on the original 1280 x 720 menu canvas, before DPI
@@ -89,7 +88,7 @@ struct Settings {
     Action pressed = Action::none;
     bool forward = false;
 
-    explicit Settings(wire::Graphics saved = {}) : options(saved) { resetVideo(); }
+    explicit Settings(wire::Graphics saved = defaultGraphics) : options(saved) { resetVideo(); }
     void resetVideo() {
         pendingSync = options.vsync != 0;
         pendingFps = options.fpsLimit;
@@ -102,20 +101,8 @@ struct Settings {
         pressed = Action::none;
         resetVideo();
     }
-    // The Controls button opens its own two-tab submenu. Observe the actual
-    // widget being built, including when Back returns from that submenu.
-    void observe(std::string_view name) {
-        Panel next = panel;
-        if (name == "widgetVolumes.txtSFX")
-            next = Panel::sound;
-        else if (name == "widgetScreenResolution.txtTitle")
-            next = Panel::video;
-        else if (name == "widgetLanguage.txtTitle" || name == "widgetGameSetting.txtTitle")
-            next = Panel::general;
-        else if (name == "widgetActionKeyTitle.titleAction" || name == "widgetMouseSencitivity.Title")
-            next = Panel::controls;
-        else if (name == "widgetMainMenu.btnMain%d" || name == "widgetMapLegend.btnLegend")
-            next = Panel::none;
+    // Multiple controls report the same panel, including during a click.
+    void show(Panel next) {
         if (next != panel) {
             leave();
             panel = next;

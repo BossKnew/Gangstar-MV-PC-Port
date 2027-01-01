@@ -93,13 +93,15 @@ Avant toute mise à jour, sauvegardez `UserData\saves`. Le jeu enregistre votre 
 
 ## 🖥️ Affichage et graphismes
 
+Sans résolution enregistrée, le jeu démarre en **2560 × 1440** sur les écrans d’au moins 1440 pixels de haut et en **1280 × 720** sur les autres. Les résolutions disponibles sont 1280 × 720, 1920 × 1080, 2560 × 1440 et 3840 × 2160.
+
 | Menu | Paramètres (valeurs par défaut en gras) |
 | --- | --- |
-| Video | **1280 × 720 en mode fenêtré** · 30 / **60 images/s** · **VSync activée** |
-| Graphics 1/4 | Mise à l’échelle et génération d’images **désactivées** · Qualité / Équilibré / Performances |
-| Graphics 2/4 | **SMAA** · **AF 4×** · Reflets et ombres **désactivés** |
-| Graphics 3/4 | Densité et distance **1×** · Brouillard et éclairage jour/nuit **désactivés** |
-| Graphics 4/4 | SSAO et Bloom **désactivés** |
+| Video | **Mode fenêtré** · 30 / **60 images/s** · **VSync activée** |
+| Graphics 1/4 | Mise à l’échelle et génération d’images **désactivées** · **Qualité** / Équilibré / Performances |
+| Graphics 2/4 | **4× MSAA** · **AF 16×** · Reflets et ombres **activés** |
+| Graphics 3/4 | Densité et distance **2×** · Brouillard et éclairage jour/nuit **activés** |
+| Graphics 4/4 | SSAO et Bloom **activés** |
 
 Validez les modifications de **Options → Video** avec **OK**. **Options → Graphics** enregistre les réglages automatiquement. La mise à l’échelle prend en charge l’anticrénelage. La génération d’images peut dépasser la limite de rendu à l’écran.
 

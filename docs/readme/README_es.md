@@ -93,13 +93,15 @@ Antes de actualizar, haz una copia de `UserData\saves`. El progreso se guarda en
 
 ## 🖥️ Pantalla y gráficos
 
+Si no hay una resolución guardada, el juego inicia a **2560 × 1440** en pantallas de al menos 1440 píxeles de alto y a **1280 × 720** en las demás. Puedes elegir entre 1280 × 720, 1920 × 1080, 2560 × 1440 y 3840 × 2160.
+
 | Menú | Ajustes (valores predeterminados en negrita) |
 | --- | --- |
-| Video | **1280 × 720 en ventana** · 30 / **60 FPS** · **VSync activada** |
-| Graphics 1/4 | Reescalado y generación de fotogramas **desactivados** · Calidad / Equilibrado / Rendimiento |
-| Graphics 2/4 | **SMAA** · **AF 4×** · Reflejos y sombras **desactivados** |
-| Graphics 3/4 | Densidad y distancia **1×** · Niebla e iluminación diurna y nocturna **desactivadas** |
-| Graphics 4/4 | SSAO y Bloom **desactivados** |
+| Video | **Modo ventana** · 30 / **60 FPS** · **VSync activada** |
+| Graphics 1/4 | Reescalado y generación de fotogramas **desactivados** · **Calidad** / Equilibrado / Rendimiento |
+| Graphics 2/4 | **4× MSAA** · **AF 16×** · Reflejos y sombras **activados** |
+| Graphics 3/4 | Densidad y distancia **2×** · Niebla e iluminación diurna y nocturna **activadas** |
+| Graphics 4/4 | SSAO y Bloom **activados** |
 
 Pulsa **OK** para aplicar los cambios de **Options → Video**. Los de **Options → Graphics** se guardan automáticamente. El reescalado se encarga del suavizado de bordes. La generación de fotogramas permite superar el límite de FPS de renderizado.
 

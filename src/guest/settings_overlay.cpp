@@ -1,4 +1,5 @@
 #include "guest/settings_overlay.hpp"
+#include "mac/menu_font.hpp"
 #include <objidl.h>
 #include <gdiplus.h>
 #include <vector>
@@ -117,8 +118,7 @@ std::vector<uint8_t> makeAtlas(const mac::DatReader& pack, bool chinese, TextSca
     if (g.ScaleTransform(float(width) / atlasW, float(height) / atlasH) != Ok)
         throw std::runtime_error("Settings atlas transform failed");
     g.SetSmoothingMode(SmoothingModeAntiAlias);
-    const MenuFont latin(pack, 2283); // font_latin.ttf, Gunplay
-    const MenuFont zh(pack, 1020);    // Upright numerals in the original keyboard pager.
+    const MenuFont latin(pack, mac::latinFont);
     constexpr ARGB white = 0xffffffff, cyan = 0xff45d9f3, muted = 0xffbebebe, black = 0xff080808;
     auto centerX = [](Label slot) { return cellW * (float(slot % columns) + .5f); };
     auto centerY = [](Label slot) { return cellH * (float(slot / columns) + .5f); };
@@ -147,8 +147,8 @@ std::vector<uint8_t> makeAtlas(const mac::DatReader& pack, bool chinese, TextSca
     text(selected, L"GRAPHICS", white, 0xff032d43);
     text(syncEnglish, L"Vertical Sync", cyan, black);
     text(fpsLimit, L"FPS Limit", cyan, black);
-    text(fps30, L"30", white, 0, &zh);
-    text(fps60, L"60", white, 0, &zh);
+    text(fps30, L"30", white);
+    text(fps60, L"60", white);
     text(onEnglish, L"ON", white);
     for (const auto i : {wire::Off, wire::FSR, wire::XeSS}) {
         const std::string_view name = wire::providerNames[i];
@@ -157,7 +157,7 @@ std::vector<uint8_t> makeAtlas(const mac::DatReader& pack, bool chinese, TextSca
     if (chinese) {
         // The Chinese subset lacks three characters. Use the corresponding
         // CJK glyphs from the same app's Japanese and Unifont resources.
-        const MenuFont jp(pack, 2366), unifont(pack, 893);
+        const MenuFont zh(pack, mac::chineseFont), jp(pack, 2366), unifont(pack, 893);
         text(vsync, L"垂", cyan, black, &jp, -40.5f);
         text(vsync, L"直同步", cyan, black, &zh, 13.5f);
         text(resolution, L"屏幕分", cyan, black, &zh, -27);
@@ -198,10 +198,10 @@ std::vector<uint8_t> makeAtlas(const mac::DatReader& pack, bool chinese, TextSca
     text(drawDistance, L"Draw Distance", cyan, black);
     text(fog, L"Fog Effects", cyan, black);
     text(original, L"Original", white);
-    text(one, L"1/4", white, 0xff000000, &zh);
-    text(two, L"2/4", white, 0xff000000, &zh);
-    text(three, L"3/4", white, 0xff000000, &zh);
-    text(four, L"4/4", white, 0xff000000, &zh);
+    text(one, L"1/4", white, 0xff000000);
+    text(two, L"2/4", white, 0xff000000);
+    text(three, L"3/4", white, 0xff000000);
+    text(four, L"4/4", white, 0xff000000);
     for (auto slot : {orange, gray}) {
         const float cx = centerX(slot), y = centerY(slot);
         const PointF points[] = {
@@ -561,6 +561,9 @@ void SettingsOverlay::draw(Batch& b, std::span<const uint8_t> bytes, const Setti
         return;
     if (shadow) {
         sawTab = true;
+        // The fourth tab is present. Queue its labels once even if the
+        // renderer batches the final rim differently during a transition.
+        pendingLabels = s.visible();
         const bool highlight =
             activePanel != Settings::Panel::none || s.pressed == Settings::Action::graphics;
         selection = highlight ? (selection == 0 ? .25f : 1.f) : 0.f;
@@ -577,7 +580,5 @@ void SettingsOverlay::draw(Batch& b, std::span<const uint8_t> bytes, const Setti
         v.y -= Settings::spacing * v.w / 360.f;
     }
     submit(b, {});
-    if (rim && arrowTexture && s.visible())
-        pendingLabels = true;
 }
 } // namespace guest

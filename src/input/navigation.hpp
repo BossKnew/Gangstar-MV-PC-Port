@@ -1,8 +1,57 @@
 #pragma once
 #include "input/settings.hpp"
+#include <string_view>
 
 namespace input {
 enum class Page { main, settings, info, confirm, dialogue, other };
+
+// The IPC phase only moves forward. After a game has started, the pause map
+// and the rebuilt front end both run in the story phase. The shared IGMenu
+// sidebar cannot distinguish them, but the native panel widgets can.
+struct MenuState {
+    Page page = Page::main;
+    bool frontEnd = false, confirmYes = false;
+
+    void observe(std::string_view name, Settings& settings) {
+        using Panel = Settings::Panel;
+        if (name == "widgetMainMenu.btnMain%d" || name == "widgetMapLegend.btnLegend") {
+            frontEnd = name == "widgetMainMenu.btnMain%d";
+            page = Page::main;
+            settings.show(Panel::none);
+            return;
+        }
+        if (name == "widgetAchievements.content.anim.btnScroll.entry%d.txtTitle") {
+            page = Page::info;
+            settings.show(Panel::none);
+            return;
+        }
+        if (name == "widgetConfirm") {
+            page = Page::confirm;
+            return;
+        }
+        if (page == Page::confirm && (name == "widgetConfirm.btnYes" || name == "widgetConfirm.btnNo")) {
+            // The game may rebuild Main before terminate: reads the answer.
+            confirmYes = name == "widgetConfirm.btnYes";
+            if (!confirmYes)
+                page = Page::main;
+            return;
+        }
+        // A panel can arrive before the shared sidebar, or immediately
+        // after a confirmation. Controls opens its own two-tab submenu.
+        if (name == "widgetVolumes.txtSFX" || name == "widgetVolumes.txtMusic")
+            settings.show(Panel::sound);
+        else if (name == "widgetScreenResolution.txtTitle" ||
+                 name == "widgetScreenResolution.txtTitleFullScrean")
+            settings.show(Panel::video);
+        else if (name == "widgetLanguage.txtTitle" || name == "widgetGameSetting.txtTitle")
+            settings.show(Panel::general);
+        else if (name == "widgetActionKeyTitle.titleAction" || name == "widgetMouseSencitivity.Title")
+            settings.show(Panel::controls);
+        else
+            return;
+        page = Page::settings;
+    }
+};
 
 // Check the page and the button state at dispatch time, since the queue can
 // outlive a page transition. Positions are on the 1280 x 720 menu canvas.

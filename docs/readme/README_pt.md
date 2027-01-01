@@ -93,13 +93,15 @@ Antes de atualizar, faça uma cópia de `UserData\saves`. O jogo salva o progres
 
 ## 🖥️ Exibição e gráficos
 
+Se não houver uma resolução salva, o jogo inicia em **2560 × 1440** em telas com pelo menos 1440 pixels de altura e em **1280 × 720** nas demais. Você pode escolher entre 1280 × 720, 1920 × 1080, 2560 × 1440 e 3840 × 2160.
+
 | Menu | Configurações (padrões em negrito) |
 | --- | --- |
-| Video | **1280 × 720 em janela** · 30 / **60 FPS** · **VSync ativada** |
-| Graphics 1/4 | Super-resolução e geração de quadros **desativadas** · Qualidade / Equilibrado / Desempenho |
-| Graphics 2/4 | **SMAA** · **AF 4×** · Reflexos e sombras **desativados** |
-| Graphics 3/4 | Densidade e distância **1×** · Neblina e iluminação diurna e noturna **desativadas** |
-| Graphics 4/4 | SSAO e Bloom **desativados** |
+| Video | **Modo janela** · 30 / **60 FPS** · **VSync ativada** |
+| Graphics 1/4 | Super-resolução e geração de quadros **desativadas** · **Qualidade** / Equilibrado / Desempenho |
+| Graphics 2/4 | **4× MSAA** · **AF 16×** · Reflexos e sombras **ativados** |
+| Graphics 3/4 | Densidade e distância **2×** · Neblina e iluminação diurna e noturna **ativadas** |
+| Graphics 4/4 | SSAO e Bloom **ativados** |
 
 Clique em **OK** para aplicar as mudanças em **Options → Video**. As opções de **Options → Graphics** são salvas automaticamente. A super-resolução assume a suavização de bordas. Com a geração de quadros, a taxa exibida pode ultrapassar o limite de renderização.
 
