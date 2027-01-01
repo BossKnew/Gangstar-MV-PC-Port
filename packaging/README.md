@@ -6,7 +6,7 @@ Run the following command in PowerShell 7.4 or later from the repository root. U
 .\Build.ps1 -Portable -Test
 ```
 
-Use `-Bundle` to select your Mac 1.0.0 app and `-SdkRoot` to select the directory containing `FidelityFX-SDK-2.4.0` and `XeSS-SDK-3.0.2`. The output is `dist\GangstarMV-PC-1.0.1-Windows-x64.zip`. Only this ZIP is meant for distribution. Keep the build tree, the game files and the local `GMV.AOT64.exe` private.
+Use `-Bundle` to select your Mac 1.0.0 app and `-SdkRoot` to select the directory containing `FidelityFX-SDK-2.4.0` and `XeSS-SDK-3.0.2`. The output is `dist\GangstarMV-PC-1.1.0-Windows-x64.zip`. Only this ZIP is meant for distribution. Keep the build tree, the game files and the local `GMV.AOT64.exe` private.
 
 ## How the first launch works
 

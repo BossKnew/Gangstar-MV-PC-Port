@@ -6,6 +6,7 @@
 #include "gl/city_vertices.hpp"
 #include <emmintrin.h>
 #include "input/keyboard.hpp"
+#include "input/joystick.hpp"
 #include "input/navigation.hpp"
 #include "guest/settings_overlay.hpp"
 #include "guest/scene_camera.hpp"
@@ -29,7 +30,6 @@
 #include <cstring>
 #include <windows.h>
 #include <bcrypt.h>
-#include <Xinput.h>
 #include <cmath>
 #include <filesystem>
 #include <cctype>
@@ -162,7 +162,7 @@ class Cpu {
     std::unordered_map<uint32_t, uint32_t> allocations;
     std::unordered_set<uint32_t> pools;
     uint32_t emptyStringRep = 0;
-    bool joystickStarted = false;
+    std::optional<input::Joysticks> joysticks;
     uint32_t sdl = 0;
     std::unordered_map<uint32_t, uint32_t> keyNames;
     uint32_t sink = 0, unit = 0;
@@ -266,7 +266,6 @@ class Cpu {
     std::string caption;
     std::chrono::steady_clock::time_point started;
     int showCursor = 1;
-    uint32_t pads = 0;
     static constexpr uint32_t primaryDisplay = 1;
     DEVMODEW screen{};
     bool displayQueried = false;
@@ -284,7 +283,6 @@ class Cpu {
         modes[p] = mode;
         return p;
     }
-    std::unordered_map<uint32_t, uint32_t> joystickHandles;
     // Virtual workers use disjoint stacks and CPU registers, sharing guest memory.
     struct Thread {
         uint64_t wake = 0;
@@ -4431,8 +4429,6 @@ class Cpu {
                     }
                 }
             }
-        } else if (name == "_SDL_JoystickUpdate" && joystickStarted) {
-            result = 0;
         } else if (name == "_SDL_GetKeyName" || name == "_SDL_GetScancodeName") {
             const auto code = word(sp + 4);
             const auto sym = name == "_SDL_GetScancodeName" ? input::symbol(code) : code;
@@ -4452,7 +4448,7 @@ class Cpu {
                    " flags=" + std::to_string(word(sp + 16));
         } else if (name == "_SDL_WasInit") {
             const auto mask = word(sp + 4);
-            result = (sdl | (joystickStarted ? 0x200 : 0)) & (mask ? mask : UINT32_MAX);
+            result = (sdl | (joysticks ? 0x200 : 0)) & (mask ? mask : UINT32_MAX);
         } else if (name == "_SDL_GetTicks" && (sdl & 1)) {
             result = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
                                                std::chrono::steady_clock::now() - started)
@@ -4466,34 +4462,33 @@ class Cpu {
         } else if (name == "_SDL_GetError" && sdl) {
             result = word(newString("") + 8);
         } else if ((name == "_SDL_Init" || name == "_SDL_InitSubSystem") && word(sp + 4) == 0x200) {
-            joystickStarted = true;
-            pads = 0;
-            for (DWORD i = 0; i < XUSER_MAX_COUNT; ++i) {
-                XINPUT_STATE state{};
-                if (XInputGetState(i, &state) == ERROR_SUCCESS)
-                    ++pads;
-            }
-        } else if (name == "_SDL_NumJoysticks" && joystickStarted) {
-            result = pads;
-        } else if (name == "_SDL_JoystickOpened" && joystickStarted) {
-            result = joystickHandles.contains(word(sp + 4)) ? 1 : 0;
-        } else if (name == "_SDL_JoystickOpen" && joystickStarted) {
-            const auto index = word(sp + 4);
-            if (index < pads) {
-                if (!joystickHandles.contains(index))
-                    joystickHandles.emplace(index, allocate(16));
-                result = joystickHandles.at(index);
-            }
-        } else if (name == "_SDL_JoystickClose" && joystickStarted) {
+            if (!joysticks)
+                joysticks.emplace();
+        } else if (name == "_SDL_NumJoysticks" && joysticks) {
+            result = joysticks->size();
+        } else if (name == "_SDL_JoystickOpened" && joysticks) {
+            result = joysticks->opened(word(sp + 4));
+        } else if (name == "_SDL_JoystickOpen" && joysticks) {
+            result = joysticks->open(word(sp + 4), [this] { return allocate(16); });
+        } else if (name == "_SDL_JoystickUpdate" && joysticks) {
+            joysticks->update();
+        } else if (name == "_SDL_JoystickClose" && joysticks) {
             const auto addr = word(sp + 4);
-            std::erase_if(joystickHandles, [addr](const auto& entry) { return entry.second == addr; });
+            if (joysticks->close(addr))
+                releaseBlock(addr);
         } else if (name == "_SDL_QuitSubSystem" && word(sp + 4) == 0x200) {
-            joystickStarted = false;
-            joystickHandles.clear();
-            pads = 0;
+            if (joysticks)
+                joysticks->releaseAll([this](uint32_t handle) { releaseBlock(handle); });
+            joysticks.reset();
         } else if (name.starts_with("_SDL_")) {
+            const auto arg = word(sp + 4);
+            if (joysticks && name.starts_with("_SDL_Joystick")) {
+                const auto index = name.starts_with("_SDL_JoystickGet") ? word(sp + 8) : 0;
+                if (const auto value = joysticks->read(name, arg, index))
+                    return completeCall(pc, sp, *value);
+            }
             std::ostringstream s;
-            s << name << "(0x" << std::hex << word(sp + 4) << ")";
+            s << name << "(0x" << std::hex << arg << ")";
             return s.str();
         } else
             return name;

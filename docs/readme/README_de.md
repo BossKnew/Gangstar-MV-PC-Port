@@ -6,7 +6,7 @@
 
 **Erkunde Miami unter Windows mit Maus und Tastatur.**
 
-[![PC-Version](https://img.shields.io/badge/release-v1.0.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.1)
+[![PC-Version](https://img.shields.io/badge/release-v1.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.1.0)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,11 +40,15 @@
 
 ## 📦 Installation
 
-Lade [GangstarMV-PC-1.0.1-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.1/GangstarMV-PC-1.0.1-Windows-x64.zip) herunter oder [kompiliere den Quellcode](#build).
+**Version 1.1.0** behebt einen Absturz, der nach dem Intro bei angeschlossenem XInput-Controller auftreten konnte.
+
+Lade [GangstarMV-PC-1.1.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.1.0/GangstarMV-PC-1.1.0-Windows-x64.zip) herunter oder [kompiliere den Quellcode](#build).
 
 1. Entpacke die ZIP-Datei in einen Ordner mit Schreibzugriff.
 2. Lege den vollständigen Ordner `GangstarMV.app` neben `GangstarMV.exe` ab.
 3. Starte `GangstarMV.exe`. Beim ersten Start wird `GMV.AOT64.exe` lokal erstellt. Lass `GangstarMV.app` an seinem Platz.
+
+Entpacke die ZIP-Datei für ein Update in einen neuen Ordner und kopiere `UserData\saves` dorthin. Lass den Launcher `GMV.AOT64.exe` neu erstellen.
 
 <details>
 <summary>Spieldateien prüfen</summary>

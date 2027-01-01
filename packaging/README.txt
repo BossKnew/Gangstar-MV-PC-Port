@@ -1,5 +1,8 @@
 Gangstar: Miami Vindication for PC
-v1.0.1 | Windows x64
+v1.1.0 | Windows x64
+
+This version fixes a crash after the intro when an XInput controller
+was connected.
 
 Getting started
 ---------------

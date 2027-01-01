@@ -6,7 +6,7 @@
 
 **Windows でキーボードとマウスを使い、再びマイアミの街へ。**
 
-[![PC 版](https://img.shields.io/badge/release-v1.0.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.1)
+[![PC 版](https://img.shields.io/badge/release-v1.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.1.0)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,11 +40,15 @@
 
 ## 📦 インストール
 
-[GangstarMV-PC-1.0.1-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.1/GangstarMV-PC-1.0.1-Windows-x64.zip) をダウンロードするか、[ソースからビルド](#build)してください。
+**v1.1.0** では、XInput 対応コントローラーを接続した状態でオープニング映像の終了後にゲームがクラッシュする不具合を修正しました。
+
+[GangstarMV-PC-1.1.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.1.0/GangstarMV-PC-1.1.0-Windows-x64.zip) をダウンロードするか、[ソースからビルド](#build)してください。
 
 1. 書き込み可能なフォルダーに ZIP を展開します。
 2. `GangstarMV.app` フォルダーを丸ごと `GangstarMV.exe` と同じ場所に置きます。
 3. `GangstarMV.exe` を起動します。初回起動時に PC 上で `GMV.AOT64.exe` が生成されます。`GangstarMV.app` はそのまま残してください。
+
+更新する場合は、ZIP を新しいフォルダーに展開し、旧版の `UserData\saves` をそこにコピーしてください。`GMV.AOT64.exe` は初回起動時にランチャーが新しく生成します。
 
 <details>
 <summary>ゲームファイルの確認</summary>

@@ -11,7 +11,7 @@ $bin = Join-Path $src 'out\Portable'
 $dist = Join-Path $src 'dist'
 $work = Join-Path $bin ([guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
-$filename = 'GangstarMV-PC-1.0.1-Windows-x64.zip'
+$filename = 'GangstarMV-PC-1.1.0-Windows-x64.zip'
 $zip = Join-Path $work $filename
 $vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath

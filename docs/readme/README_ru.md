@@ -6,7 +6,7 @@
 
 **Исследуйте Майами на Windows с мышью и клавиатурой.**
 
-[![Версия для ПК](https://img.shields.io/badge/release-v1.0.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.1)
+[![Версия для ПК](https://img.shields.io/badge/release-v1.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.1.0)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,11 +40,15 @@
 
 ## 📦 Установка
 
-Скачайте [GangstarMV-PC-1.0.1-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.1/GangstarMV-PC-1.0.1-Windows-x64.zip) или [соберите порт из исходного кода](#build).
+В **версии 1.1.0** исправлен сбой, из-за которого игра могла закрыться после вступительного ролика, если был подключён геймпад XInput.
+
+Скачайте [GangstarMV-PC-1.1.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.1.0/GangstarMV-PC-1.1.0-Windows-x64.zip) или [соберите порт из исходного кода](#build).
 
 1. Распакуйте ZIP в папку с правами на запись.
 2. Поместите папку `GangstarMV.app` целиком рядом с `GangstarMV.exe`.
 3. Запустите `GangstarMV.exe`. При первом запуске на вашем компьютере будет создан файл `GMV.AOT64.exe`. Оставьте папку `GangstarMV.app` на месте.
+
+При обновлении распакуйте ZIP в новую папку и скопируйте в неё `UserData\saves` из предыдущей версии. При первом запуске программа заново создаст `GMV.AOT64.exe`.
 
 <details>
 <summary>Проверка файлов игры</summary>

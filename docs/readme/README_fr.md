@@ -6,7 +6,7 @@
 
 **Retrouvez Miami sous Windows avec un clavier et une souris.**
 
-[![Version PC](https://img.shields.io/badge/release-v1.0.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.1)
+[![Version PC](https://img.shields.io/badge/release-v1.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.1.0)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,11 +40,15 @@
 
 ## 📦 Installation
 
-Téléchargez [GangstarMV-PC-1.0.1-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.1/GangstarMV-PC-1.0.1-Windows-x64.zip) ou [compilez le code source](#build).
+La **version 1.1.0** corrige un plantage qui pouvait survenir après la vidéo d’introduction lorsqu’une manette XInput était connectée.
+
+Téléchargez [GangstarMV-PC-1.1.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.1.0/GangstarMV-PC-1.1.0-Windows-x64.zip) ou [compilez le code source](#build).
 
 1. Extrayez le ZIP dans un dossier où vous disposez des droits d’écriture.
 2. Placez le dossier `GangstarMV.app` au complet à côté de `GangstarMV.exe`.
 3. Lancez `GangstarMV.exe`. Au premier démarrage, le programme crée `GMV.AOT64.exe` sur votre PC. Laissez `GangstarMV.app` à sa place.
+
+Pour mettre le jeu à jour, extrayez le ZIP dans un nouveau dossier et copiez-y `UserData\saves`. Laissez le lanceur recréer `GMV.AOT64.exe`.
 
 <details>
 <summary>Vérifier les fichiers du jeu</summary>

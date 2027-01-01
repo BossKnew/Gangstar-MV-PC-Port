@@ -6,7 +6,7 @@
 
 **在 Windows 上用键盘和鼠标重返迈阿密。**
 
-[![PC 版本](https://img.shields.io/badge/release-v1.0.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.0.1)
+[![PC 版本](https://img.shields.io/badge/release-v1.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/tag/v1.1.0)
 [![Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-MV-PC-Port/blob/main/LICENSE)
 
@@ -40,11 +40,15 @@
 
 ## 📦 安装
 
-下载 [GangstarMV-PC-1.0.1-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.0.1/GangstarMV-PC-1.0.1-Windows-x64.zip)，或[从源码构建](#build)。
+**v1.1.0** 修复了连接 XInput 手柄后游戏可能在片头结束时闪退的问题。
+
+下载 [GangstarMV-PC-1.1.0-Windows-x64.zip](https://github.com/BossKnew/Gangstar-MV-PC-Port/releases/download/v1.1.0/GangstarMV-PC-1.1.0-Windows-x64.zip)，或[从源码构建](#build)。
 
 1. 将 ZIP 解压到有写入权限的文件夹。
 2. 将完整的 `GangstarMV.app` 文件夹放在 `GangstarMV.exe` 旁边。
 3. 运行 `GangstarMV.exe`。首次启动时会在本机生成 `GMV.AOT64.exe`。之后每次启动仍需保留原包。
+
+升级时请将 ZIP 解压到新文件夹，把旧版的 `UserData\saves` 复制到新目录下的同一路径。请勿复制旧版的 `GMV.AOT64.exe`。
 
 <details>
 <summary>校验游戏文件</summary>
